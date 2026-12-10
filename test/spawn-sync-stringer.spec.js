@@ -21,7 +21,7 @@ describe('spawn-sync-stringer', () => {
 
   it('preserves the original spawn error instead of dereferencing null output', () => {
     const error = Object.assign(new Error('spawn powershell.exe ENOENT'), {
-      code: 'ENOENT', path: 'powershell.exe', syscall: 'spawn powershell.exe',
+      code: 'ENOENT', path: 'powershell.exe', syscall: 'spawnSync powershell.exe',
     });
     spawnSync.returns({error, status: null, stdout: null, stderr: null});
 

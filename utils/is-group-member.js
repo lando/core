@@ -2,7 +2,20 @@
 
 const os = require('os');
 
+// @NOTE: valid-jsdoc does not understand TypeScript import types.
+/* eslint-disable valid-jsdoc */
+/**
+ * Build a POSIX group membership command.
+ * @param {string} user username
+ * @return {import('./is-group-member.types').GroupCommand} command and arguments
+ */
 const posixCmd = user => (['groups', [user]]);
+/**
+ * Build a Windows group membership command.
+ * @param {string} user username
+ * @return {import('./is-group-member.types').GroupCommand} command and arguments
+ */
+/* eslint-enable valid-jsdoc */
 const win32Cmd = user => ([
   'powershell.exe',
   [
