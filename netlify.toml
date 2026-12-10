@@ -11,6 +11,7 @@
   package = "netlify-plugin-checklinks"
   [context.deploy-preview.plugins.inputs]
     todoPatterns = [
+      "https://docs.docker.com/subscription/desktop-license/",
       "https://support.patreon.com",
       "https://support.mozilla.org",
       # Upstream/shared docs content still emits bare-domain redirects.
@@ -39,6 +40,7 @@
       "hub.docker.com",
     ]
     skipPatterns = [
+      "https://support.mozilla.org/en-US/kb/https-only-prefs",
       ".gif",
       ".jpg",
       ".png",
