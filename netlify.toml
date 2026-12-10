@@ -190,10 +190,6 @@
   to = "https://lando-phpmyadmin.netlify.app/:splat"
   status = 200
 [[redirects]]
-  from = "/plugins/platformsh/*"
-  to = "https://lando-platformsh.netlify.app/:splat"
-  status = 200
-[[redirects]]
   from = "/plugins/postgres/*"
   to = "https://lando-postgres.netlify.app/:splat"
   status = 200

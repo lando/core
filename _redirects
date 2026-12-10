@@ -84,6 +84,18 @@ https://api.lando.dev/*               https://docs.lando.dev/:splat          302
 /core/v4/*                           /v/next/:splat                          301
 
 # legacy guides
+/platformsh/adding-more-tooling.html                             /plugins/upsun/guides/adding-more-tooling.html                       301
+/platformsh/external-access.html                                 /plugins/upsun/guides/external-access.html                           301
+/platformsh/manually-importing-databases.html                    /plugins/upsun/guides/manually-importing-databases.html              301
+/plugins/platformsh/adding-more-tooling.html                     /plugins/upsun/guides/adding-more-tooling.html                       301
+/plugins/platformsh/external-access.html                         /plugins/upsun/guides/external-access.html                           301
+/plugins/platformsh/manually-importing-databases.html            /plugins/upsun/guides/manually-importing-databases.html              301
+/upsun/adding-more-tooling.html                                  /plugins/upsun/guides/adding-more-tooling.html                       301
+/upsun/external-access.html                                      /plugins/upsun/guides/external-access.html                           301
+/upsun/manually-importing-databases.html                         /plugins/upsun/guides/manually-importing-databases.html              301
+/plugins/upsun/adding-more-tooling.html                          /plugins/upsun/guides/adding-more-tooling.html                       301
+/plugins/upsun/external-access.html                              /plugins/upsun/guides/external-access.html                           301
+/plugins/upsun/manually-importing-databases.html                 /plugins/upsun/guides/manually-importing-databases.html              301
 /acquia/manually-importing-databases.html                        /plugins/acquia/guides/manually-importing-databases.html             301
 /drupal/drupal-multisite.html                                    /plugins/drupal/guides/drupal-multisite.html                         301
 /drupal/legacy-versions.html                                     /plugins/drupal/legacy/drupal-8.html                                 301
@@ -131,7 +143,7 @@ https://api.lando.dev/*               https://docs.lando.dev/:splat          302
 /config/pantheon.html           /plugins/pantheon                   301
 /config/php.html                /plugins/php                        301
 /config/phpmyadmin.html         /plugins/phpmyadmin                 301
-/config/platformsh.html         /plugins/platformsh                 301
+/config/platformsh.html         /plugins/upsun                      301
 /config/postgres.html           /plugins/postgres                   301
 /config/python.html             /plugins/python                     301
 /config/redis.html              /plugins/redis                      301
@@ -166,7 +178,8 @@ https://api.lando.dev/*               https://docs.lando.dev/:splat          302
 /pantheon/*                     /plugins/pantheon/:splat            301
 /php/*                          /plugins/php/:splat                 301
 /phpmyadmin/*                   /plugins/phpmyadmin/:splat          301
-/platformsh/*                   /plugins/platformsh/:splat          301
+/platformsh/*                   /plugins/upsun/:splat               301
+/plugins/platformsh/*           /plugins/upsun/:splat               301
 /postgres/*                     /plugins/postgres/:splat            301
 /python/*                       /plugins/python/:splat              301
 /redis/*                        /plugins/redis/:splat               301
@@ -174,5 +187,6 @@ https://api.lando.dev/*               https://docs.lando.dev/:splat          302
 /solr/*                         /plugins/solr/:splat                301
 /symfony/*                      /plugins/symfony/:splat             301
 /tomcat/*                       /plugins/tomcat/:splat              301
+/upsun/*                        /plugins/upsun/:splat               301
 /varnish/*                      /plugins/varnish/:splat             301
 /wordpress/*                    /plugins/wordpress/:splat           301
