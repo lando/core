@@ -1,5 +1,6 @@
 ## {{ UNRELEASED_VERSION }} - [{{ UNRELEASED_DATE }}]({{ UNRELEASED_LINK }})
 
+* Fixed Upsun documentation and legacy Platform.sh links [#523](https://github.com/lando/core/pull/523)
 * Added the Upsun plugin to default setup and bundled installations
 * Fixed synchronous command failures being masked by null output errors during setup [#520](https://github.com/lando/core/issues/520)
 * Fixed Landofile tooling being overridden by cached per-directory tooling routes in multi-app recipes [#502](https://github.com/lando/core/issues/502)
