@@ -11,7 +11,7 @@
   package = "netlify-plugin-checklinks"
   [context.deploy-preview.plugins.inputs]
     todoPatterns = [
-      "https://docs.docker.com/subscription/desktop-license/",
+      "https://github.blog/changelog/2022-05-24-github-actions-re-run-jobs-with-debug-logging/",
       "https://support.patreon.com",
       "https://support.mozilla.org",
       # Upstream/shared docs content still emits bare-domain redirects.
