@@ -111,7 +111,7 @@ We rely on third party sponsorship platforms to manage your sponsorship so you w
 
 * [Cancel GitHub Sponsors Sponsorship](https://docs.github.com/en/billing/how-tos/pay-third-parties/downgrade-sponsorship)
 * [Cancel Patreon Sponsorship](https://support.patreon.com/hc/en-us/articles/360000126286-Changing-your-tier)
-* [Cancel OpenCollective Sponsorship](https://docs.opencollective.com/help/financial-contributors/organizations/organization-faq#can-i-cancel-or-change-my-contribution)
+* [Cancel OpenCollective Sponsorship](https://documentation.opencollective.com/giving-to-collectives/making-a-recurring-contribution#cancel-or-change-your-contributions)
 
 ### How can I convince my boss or org to sponsor?
 

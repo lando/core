@@ -1,6 +1,7 @@
 ## {{ UNRELEASED_VERSION }} - [{{ UNRELEASED_DATE }}]({{ UNRELEASED_LINK }})
 
 * Fixed executable verification spawn failures escaping download error handling
+* Added the Upsun plugin to default setup and bundled installations
 * Fixed synchronous command failures being masked by null output errors during setup [#520](https://github.com/lando/core/issues/520)
 * Fixed Landofile tooling being overridden by cached per-directory tooling routes in multi-app recipes [#502](https://github.com/lando/core/issues/502)
 * Added `toolingRoutes` to recipe config so recipes can route tooling by directory, with each route command replacing the recipe command whole and Landofile tooling applied last [#502](https://github.com/lando/core/issues/502)
