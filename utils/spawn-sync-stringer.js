@@ -13,10 +13,8 @@ const {spawnSync} = require('child_process');
 module.exports = (...args) => {
   const result = spawnSync(...args);
 
-  // Preserve the original error, including its code, path and syscall.
   if (result.error) throw result.error;
 
-  // stringify and trim
   return {
     ...result,
     stdout: (result.stdout ?? '').toString().trim(),

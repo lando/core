@@ -15,6 +15,15 @@ const tmpfile = () => {
   return process.platform === 'win32' ? path.join(os.tmpdir(), `${nanoid()}.exe`) : path.join(os.tmpdir(), nanoid());
 };
 
+// @NOTE: valid-jsdoc does not understand TypeScript import types.
+/* eslint-disable valid-jsdoc */
+/**
+ * Download an executable and optionally verify it before installing.
+ * @param {string} url executable URL
+ * @param {import('./download-x.types').DownloadOptions} [options] download options
+ * @return {EventEmitter} download events
+ */
+/* eslint-enable valid-jsdoc */
 module.exports = (url, {
   debug = require('debug')('@lando/download-x'),
   dest = path.join(os.tmpdir(), nanoid()),
@@ -67,7 +76,12 @@ module.exports = (url, {
     if (fs.existsSync(download.testfile)) {
       require('./make-executable')([path.basename(download.testfile)], path.dirname(download.testfile));
       // run the test if we have one
-      download.test = test ? require('./spawn-sync-stringer')(download.testfile, test) : false;
+      try {
+        download.test = test ? require('./spawn-sync-stringer')(download.testfile, test) : false;
+      } catch (error) {
+        download.emit('error', error);
+        return;
+      }
       const {pid, status, stderr, stdout} = download.test;
 
       // if we have a test and it succeeded just let the people know
