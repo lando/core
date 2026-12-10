@@ -85,12 +85,12 @@ module.exports = (url, {
       const {pid, status, stderr, stdout} = download.test;
 
       // if we have a test and it succeeded just let the people know
-      if (download.test !== false && download.test.status === 0) {
+      if (test && download.test.status === 0) {
         debug('%o download test %o passed with %o', url, test.join(' '), stdout);
       }
 
       // if we have a test and it failed then yet another error
-      if (download.test !== false && download.test.status !== 0) {
+      if (test && download.test.status !== 0) {
         const error = new Error(`${url} download test ${test.join(' ')} failed with code ${status} and ${stderr}`);
         error.pid = pid;
         error.stdout = stdout;
