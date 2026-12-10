@@ -28,6 +28,7 @@ Lando is a local development orchestration tool built around Docker, recipes, an
 - User-facing changes only in `CHANGELOG.md`'s `## {{ UNRELEASED_VERSION }}` section; follow the existing bullet and verb style.
 
 ## Repo-Specific Gotchas
+- **Docs redirects**: the multiversion build renders the stable tag at the site root, including that tag's old `_redirects`. Run `npm run docs:mvb` (also used by Netlify) to copy the current checkout's routing rules over the stable output after building.
 - **Packaged binary**: adding runtime-loaded files or new top-level directories requires updating `pkg.assets` and `pkg.scripts` in `package.json`, or they'll be missing from the packaged CLI.
 - **New source directories** must be added to `jsconfig.json` `include`, `package.json` `nyc.include`, and `package.json` `pkg.scripts`.
 - **ESLint**: `require-jsdoc` applies to `FunctionDeclaration` only — arrow functions and expressions do not need JSDoc to pass lint.
