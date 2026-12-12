@@ -1,7 +1,7 @@
 ## {{ UNRELEASED_VERSION }} - [{{ UNRELEASED_DATE }}]({{ UNRELEASED_LINK }})
 
-* Fixed Upsun documentation and legacy Platform.sh links [#523](https://github.com/lando/core/pull/523)
-* Added the Upsun plugin to default setup and bundled installations
+* Added the Upsun plugin to default setup and bundled installations [#514](https://github.com/lando/core/pull/514)
+* Fixed duplicate recipe registration when both Upsun and Platform.sh are installed. Lando now prefers Upsun and still lets you remove the legacy plugin [#514](https://github.com/lando/core/pull/514)
 * Fixed synchronous command failures being masked by null output errors during setup [#520](https://github.com/lando/core/issues/520)
 * Fixed Landofile tooling being overridden by cached per-directory tooling routes in multi-app recipes [#502](https://github.com/lando/core/issues/502)
 * Added `toolingRoutes` to recipe config so recipes can route tooling by directory, with each route command replacing the recipe command whole and Landofile tooling applied last [#502](https://github.com/lando/core/issues/502)
