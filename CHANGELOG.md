@@ -76,6 +76,7 @@
 * Fixed failed commands inside a service clearing the Lando caches
 * Improved `lando` to exit with an error for unknown commands
 * Improved crash reports to only be sent with explicit consent
+* Fixed builds that use SSH keys failing when `~/.ssh` contains agent sockets, as with OpenSSH 10.1 and newer
 
 ## v3.27.0 - [December 19, 2026](https://github.com/lando/core/releases/tag/v3.27.0)
 
