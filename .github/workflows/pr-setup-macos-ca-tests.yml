@@ -1,0 +1,59 @@
+name: Setup macOS CA Tests
+
+on:
+  pull_request:
+    paths:
+      - .github/workflows/pr-setup-macos-ca-tests.yml
+      - hooks/lando-setup-create-ca.js
+      - hooks/lando-setup-install-ca-darwin.js
+      - scripts/install-system-ca-macos.sh
+      - utils/run-command.js
+      - utils/run-elevated.js
+
+jobs:
+  ca-tests:
+    runs-on: ${{ matrix.os }}
+    # a hung keychain prompt must not hold a macOS runner for hours
+    timeout-minutes: 10
+    env:
+      TERM: xterm
+    strategy:
+      fail-fast: false
+      matrix:
+        node-version:
+          - "20"
+        os:
+          - macos-15
+          - macos-26
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+      - name: Install node ${{ matrix.node-version }}
+        uses: actions/setup-node@v7
+        with:
+          node-version: ${{ matrix.node-version }}
+          cache: npm
+      - name: Install dependencies
+        run: npm clean-install --prefer-offline --frozen-lockfile
+      - name: Limit setup to the Lando CA
+        run: |
+          mkdir -p ~/.lando
+          cat > ~/.lando/config.yml <<'EOF'
+          setup:
+            buildEngine: false
+            buildx: false
+            orchestrator: false
+            skipCommonPlugins: true
+            skipNetworking: true
+          EOF
+      - name: Create the Lando CA
+        run: bin/lando setup -y --skip-install-ca
+      - name: Leave an untrusted copy of the CA in the login keychain
+        run: security add-certificates -k "$(security login-keychain | xargs)" ~/.lando/certs/LandoCA.crt
+      - name: Trust the Lando CA non-interactively
+        run: bin/lando setup -y --debug
+      - name: Verify macOS trusts the Lando CA
+        run: security verify-cert -c ~/.lando/certs/LandoCA.crt -l -L -n
+      - name: Verify setup sees the Lando CA as installed
+        run: bin/lando setup -y | tee setup.log && grep "do not require additional setup" setup.log
