@@ -59,6 +59,10 @@ if (argv.hasOption('--debug')) {
 // debugger
 const id = path.basename(process.argv[1]);
 const debug = require('debug')(id || 'lando');
+const verbose = (debug.enabled
+  || argv.hasOption('--debug')
+  || argv.hasOption('--verbose')
+  || process.argv.slice(2).some(arg => /^-v+$/.test(arg))) ? 1 : 0;
 
 // now load in the runtime selector
 const pjson = require(path.resolve(__dirname, '..', 'package.json'));
@@ -93,78 +97,90 @@ if (config.envPrefix) {
 // log minconf result
 debug('final assembled minconf is %O', config);
 
-// try to get app configuration if we can
-const {preLandoFiles, landoFile, postLandoFiles, userConfRoot} = config;
+// try to get app configuration and run lando, catching any early synchronous errors
+try {
+  // try to get app configuration if we can
+  const {preLandoFiles, landoFile, postLandoFiles, userConfRoot} = config;
 
-const landoFiles = getLandoFiles([preLandoFiles, [landoFile], postLandoFiles].flat(1));
-const appConfig = (landoFiles.length > 0) ? getApp(landoFiles, userConfRoot) : {};
+  const landoFiles = getLandoFiles([preLandoFiles, [landoFile], postLandoFiles].flat(1));
+  const appConfig = (landoFiles.length > 0) ? getApp(landoFiles, userConfRoot) : {};
 
-// if we have an app then normalize runtime and also log some helpful stuff
-if (Object.keys(appConfig).length > 0) debug('detected an app %o at %o', appConfig.name, path.dirname(landoFiles[0]));
+  // if we have an app then normalize runtime and also log some helpful stuff
+  if (Object.keys(appConfig).length > 0) debug('detected an app %o at %o', appConfig.name, path.dirname(landoFiles[0]));
 
-// gather core candidates
-const cores = [
-  path.join(config.userConfRoot, 'plugins', '@lando', 'core'),
-  path.resolve(__dirname, '..'),
-];
+  // gather core candidates
+  const cores = [
+    path.join(config.userConfRoot, 'plugins', '@lando', 'core'),
+    path.resolve(__dirname, '..'),
+  ];
 
-// if appConfig points to a different core lets set that here
-if (typeof _.get(appConfig, 'plugins.@lando/core') === 'string') {
-  cores.unshift(path.resolve(appConfig.root, appConfig.plugins['@lando/core']));
-}
+  // if appConfig points to a different core lets set that here
+  if (typeof _.get(appConfig, 'plugins.@lando/core') === 'string') {
+    cores.unshift(path.resolve(appConfig.root, appConfig.plugins['@lando/core']));
+  }
 
-// return the first core that exists that we find
-const COREBASE = _.find(cores, core => fs.existsSync(path.join(core, 'index.js')));
+  // return the first core that exists that we find
+  const COREBASE = _.find(cores, core => fs.existsSync(path.join(core, 'index.js')));
 
-// Summon the implementation of @lando/cli@3 that works with @lando/core@3
-const Cli = require(`${COREBASE}/lib/cli`);
-const cli = new Cli(ENVPREFIX, LOGLEVELCONSOLE, USERCONFROOT, COREBASE, debug);
-const getTasks = require(`${COREBASE}/utils/get-tasks`);
-debug('starting lando with %o runtime using cli %o', `v3`, {ENVPREFIX, LOGLEVELCONSOLE, USERCONFROOT, COREBASE});
+  // Summon the implementation of @lando/cli@3 that works with @lando/core@3
+  const Cli = require(`${COREBASE}/lib/cli`);
+  const cli = new Cli(ENVPREFIX, LOGLEVELCONSOLE, USERCONFROOT, COREBASE, debug);
+  const getTasks = require(`${COREBASE}/utils/get-tasks`);
+  debug('starting lando with %o runtime using cli %o', `v3`, {ENVPREFIX, LOGLEVELCONSOLE, USERCONFROOT, COREBASE});
 
-// Check for sudo usage
-cli.checkPerms();
+  // Check for sudo usage
+  cli.checkPerms();
 
-// Lando cache stuffs
-process.lando = 'node';
-process.landoPlatform = require(`${COREBASE}/utils/is-wsl-interop`)() ? 'wsl' : process.platform;
-process.landoTaskCacheName = '_.tasks.cache';
-process.landoTaskCacheFile = path.join(cli.defaultConfig().userConfRoot, 'cache', process.landoTaskCacheName);
-process.landoAppCacheFile = !_.isEmpty(appConfig) ? appConfig.composeCache : undefined;
+  // Lando cache stuffs
+  process.lando = 'node';
+  process.landoPlatform = require(`${COREBASE}/utils/is-wsl-interop`)() ? 'wsl' : process.platform;
+  process.landoTaskCacheName = '_.tasks.cache';
+  process.landoTaskCacheFile = path.join(cli.defaultConfig().userConfRoot, 'cache', process.landoTaskCacheName);
+  process.landoAppCacheFile = !_.isEmpty(appConfig) ? appConfig.composeCache : undefined;
 
-// Check for a recipe cache and enforce manual app tasks cache clear if applicable
-if (appConfig.recipe && !fs.existsSync(appConfig.recipeCache)) {
-  if (fs.existsSync(process.landoAppCacheFile)) fs.unlinkSync(process.landoAppCacheFile);
-}
+  // Check for a recipe cache and enforce manual app tasks cache clear if applicable
+  if (appConfig.recipe && !fs.existsSync(appConfig.recipeCache)) {
+    if (fs.existsSync(process.landoAppCacheFile)) fs.unlinkSync(process.landoAppCacheFile);
+  }
 
-// determine bs level
-const bsLevel = !_.isEmpty(appConfig) && !fs.existsSync(process.landoAppCacheFile) ? 'APP' : 'TASKS';
+  // determine bs level
+  const bsLevel = !_.isEmpty(appConfig) && !fs.existsSync(process.landoAppCacheFile) ? 'APP' : 'TASKS';
 
-// Check to see if we have a compose cache and if we dont then lets enforce a manual lando tasks cache clear
-if (bsLevel === 'APP' && !fs.existsSync(appConfig.composeCache)) {
-  if (fs.existsSync(process.landoTaskCacheFile)) fs.unlinkSync(process.landoTaskCacheFile);
-}
+  // Check to see if we have a compose cache and if we dont then lets enforce a manual lando tasks cache clear
+  if (bsLevel === 'APP' && !fs.existsSync(appConfig.composeCache)) {
+    if (fs.existsSync(process.landoTaskCacheFile)) fs.unlinkSync(process.landoTaskCacheFile);
+  }
 
-// Print the cli if we've got tasks cached
-if (fs.existsSync(process.landoTaskCacheFile)) {
-  cli.run(getTasks(appConfig, cli.argv()), appConfig);
-// Otherwise min bootstrap lando so we can generate the task cache first
-} else {
-  // NOTE: we require lando down here because it adds .5 seconds if we do it above
-  const Lando = require(COREBASE);
-  const lando = new Lando(cli.defaultConfig(appConfig));
-  // add cli and appconfig for downstream usage
-  lando.cli = cli;
-  lando.appConfig = appConfig;
+  // Print the cli if we've got tasks cached
+  if (fs.existsSync(process.landoTaskCacheFile)) {
+    cli.run(getTasks(appConfig, cli.argv()), appConfig);
+  // Otherwise min bootstrap lando so we can generate the task cache first
+  } else {
+    // NOTE: we require lando down here because it adds .5 seconds if we do it above
+    const Lando = require(COREBASE);
+    const lando = new Lando(cli.defaultConfig(appConfig));
+    // add cli and appconfig for downstream usage
+    lando.cli = cli;
+    lando.appConfig = appConfig;
 
-  // Bootstrap lando at the correct level
-  lando.bootstrap(bsLevel).then(lando => {
-    // If bootstrap level is APP then we need to get and init our app to generate the app task cache
-    if (bsLevel === 'APP') {
-      lando.getApp().init({noEngine: true}).then(() => cli.run(getTasks(appConfig, cli.argv()), appConfig));
-    // Otherwise run as yooz
-    } else {
-      cli.run(getTasks(appConfig, cli.argv()), appConfig);
-    }
-  });
+    // Bootstrap lando at the correct level
+    lando.bootstrap(bsLevel).then(lando => {
+      // If bootstrap level is APP then we need to get and init our app to generate the app task cache
+      if (bsLevel === 'APP') {
+        return lando.getApp().init({noEngine: true}).then(() => cli.run(getTasks(appConfig, cli.argv()), appConfig));
+      // Otherwise run as yooz
+      } else {
+        return cli.run(getTasks(appConfig, cli.argv()), appConfig);
+      }
+    }).catch(error => cli.handleError(error, lando.error, verbose, lando));
+  }
+} catch (error) {
+  const chalk = require('chalk');
+  const message = error instanceof Error ? error.message : String(error);
+  const [firstLine, ...remainingLines] = message.split('\n');
+  console.error(chalk.red(`ERROR ==> ${firstLine}`));
+  if (remainingLines.length > 0) console.error(remainingLines.join('\n'));
+  if (verbose > 0) console.error(error instanceof Error ? error.stack : error);
+  else console.error(chalk.dim('Rerun with --debug for more details.'));
+  process.exit(1);
 }
