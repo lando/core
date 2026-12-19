@@ -1,5 +1,7 @@
 ## {{ UNRELEASED_VERSION }} - [{{ UNRELEASED_DATE }}]({{ UNRELEASED_LINK }})
 
+## v3.27.0 - [December 19, 2026](https://github.com/lando/core/releases/tag/v3.27.0)
+
 * Added the Upsun plugin to default setup and bundled installations [#514](https://github.com/lando/core/pull/514)
 * Fixed duplicate recipe registration when both Upsun and Platform.sh are installed. Lando now prefers Upsun and still lets you remove the legacy plugin [#514](https://github.com/lando/core/pull/514)
 * Fixed synchronous command failures being masked by null output errors during setup [#520](https://github.com/lando/core/issues/520)
