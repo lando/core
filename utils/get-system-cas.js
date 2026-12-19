@@ -3,31 +3,23 @@
 const os = require('os');
 
 /*
- * Retrieves system Certificate Authority (CA) certificates based on the current platform.
+ * Retrieves the fingerprints of system Certificate Authority (CA) certificates based on the current platform.
  *
- * This function handles different platforms (macOS, Linux, Windows) and returns
- * the system CA certificates in the specified format. It uses platform-specific
- * libraries to fetch the certificates and processes them as needed.
+ * This function handles different platforms (Linux, Windows, WSL) and uses platform-specific
+ * libraries to fetch the certificates. macOS checks its keychains directly in its setup hook.
  *
- * @param {string} [format='fingerprint'] - The desired format for the certificates.
- *                                          Default is 'fingerprint'.
- * @return {Array|Object} An array of certificate fingerprints (for Linux and Windows)
- *                         or an object containing certificates (for macOS).
+ * @param {string} [platform] - The platform to check, defaults to the current platform.
+ * @return {Array} An array of certificate fingerprints.
  *
  * @throws {Error} May throw errors during certificate processing, which are logged
  *                 to the console but do not interrupt the function's execution.
  */
 module.exports = async ({
-  format = 'fingerprint',
   platform = process.landoPlatform ?? process.platform,
 }= {}) => {
   const fingerprints = [];
 
   switch (platform) {
-    case 'darwin':
-      // For macOS, we use the 'mac-ca' library which handles the formatting
-      return require('mac-ca').get({format});
-
     case 'linux': {
       // For Linux, we use the 'system-ca' library to get system certificates
       const {systemCertsAsync} = require('system-ca');
