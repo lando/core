@@ -16,6 +16,7 @@ const path = require('path');
 
 // Get the module to test
 const getTasks = require('../utils/get-tasks');
+const Cli = require('../lib/cli');
 
 describe('get-tasks', () => {
   let tmpdir;
@@ -135,5 +136,67 @@ describe('get-tasks', () => {
     const php = findTask(getTasks({recipe: 'test', recipeCache, tooling: {php: {description: 'mine'}}}, {_: []}), 'php');
     expect(php.describe).to.equal('mine');
     expect(php.options).to.deep.equal({foo: {describe: 'foo'}});
+  });
+
+  for (const value of [null, false, 'disabled', 0, '']) {
+    for (const argv of [{_: ['pull']}, {_: []}]) {
+      const invoked = argv._.length > 0 ? 'invoked' : 'not invoked';
+      it(`should disable a tooling command set to ${JSON.stringify(value)} when ${invoked}`, () => {
+        const recipeCache = writeRecipe({
+          tooling: {pull: {description: 'recipe pull'}, push: {description: 'recipe push'}},
+        });
+
+        process.chdir(tmpdir);
+        let tasks;
+        expect(() => {
+          tasks = getTasks({
+            recipe: 'test',
+            recipeCache,
+            tooling: {
+              pull: value,
+              push: {description: 'Pro push', options: {database: {default: 'none'}}},
+            },
+          }, argv);
+        }).to.not.throw();
+        expect(findTask(tasks, 'pull')).to.equal(undefined);
+        expect(findTask(tasks, 'push').describe).to.equal('Pro push');
+        expect(findTask(tasks, 'push').options).to.deep.equal({database: {default: 'none'}});
+      });
+    }
+  }
+
+  it('should use an explicit tooling id for the bootstrap level but keep the descriptor command id', () => {
+    process.chdir(tmpdir);
+    const tasks = getTasks({
+      tooling: {'node run': {id: 'php', level: 'engine'}},
+    }, {_: ['php']});
+    const task = findTask(tasks, 'node run');
+    expect(task.id).to.equal('node');
+    expect(task.level).to.equal('engine');
+  });
+
+  it('should drop empty tooling options, positionals and examples before building the yargs command', () => {
+    process.chdir(tmpdir);
+    const tasks = getTasks({
+      tooling: {
+        php: {
+          service: 'appserver',
+          options: {foo: null, bar: {describe: 'b'}},
+          positionals: null,
+          examples: ['x', null],
+        },
+      },
+    }, {_: []});
+    const php = findTask(tasks, 'php');
+    expect(php.options).to.deep.equal({bar: {describe: 'b'}});
+    expect(php.positionals).to.deep.equal({});
+    expect(php.examples).to.deep.equal(['x']);
+
+    const cli = new Cli();
+    const command = cli.parseToYargs(php);
+    const yargs = require('yargs/yargs')([]);
+    expect(() => command.builder(yargs)).to.not.throw();
+    expect(Object.keys(yargs.getOptions().key)).to.include('bar');
+    expect(Object.keys(yargs.getOptions().key)).to.not.include('foo');
   });
 });

@@ -340,6 +340,8 @@ tooling:
         default: none
 ```
 
+Leaving an individual option empty removes just that option, while leaving `options:` empty removes all of them.
+
 ## Disabling
 
 You can also use "tooling overrides" to disable any other predefined or upstream tooling by setting the command to a non-object value in your Lando file.
@@ -350,6 +352,15 @@ While any value will do, it's customary to use `disabled` as shown below:
 tooling:
   push: disabled
 ```
+
+Leaving the command empty also disables it, but Lando prints a warning when your app starts because an empty key is usually a mistake.
+
+```yml
+tooling:
+  push:
+```
+
+Use `disabled` instead of an empty value to keep it disabled without the warning.
 
 ## Directory Mapping
 
