@@ -119,7 +119,6 @@
     "listr2": "^6.6.1",
     "lodash": "^4.17.21",
     "log-update": "4.0.0",
-    "mac-ca": "^3.1.0",
     "mkcert": "^3.2.0",
     "nanoid": "^3",
     "node-cache": "^4.1.1",

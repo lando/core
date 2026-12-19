@@ -108,6 +108,17 @@ security add-trusted-cert -r trustRoot -k ~/Library/Keychains/login.keychain-db 
 security delete-certificate -c "Lando Development CA"
 ```
 
+When `lando setup` runs non-interactively, such as in CI, macOS cannot show the prompt it needs to trust the CA for just your user. Lando instead trusts the CA for all users in the System keychain, which needs passwordless `sudo`. If that is not possible, use `lando setup --skip-install-ca`.
+
+```zsh
+# Add the Lando CA for all users
+sudo security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain ~/.lando/certs/LandoCA.crt
+
+# Remove the Lando CA for all users
+sudo security remove-trusted-cert -d ~/.lando/certs/LandoCA.crt
+sudo security delete-certificate -c "Lando Development CA" /Library/Keychains/System.keychain
+```
+
 ### Windows
 
 ```powershell

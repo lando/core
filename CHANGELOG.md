@@ -6,6 +6,9 @@
 * Fixed Landofile tooling being overridden by cached per-directory tooling routes in multi-app recipes [#502](https://github.com/lando/core/issues/502)
 * Added `toolingRoutes` to recipe config so recipes can route tooling by directory, with each route command replacing the recipe command whole and Landofile tooling applied last [#502](https://github.com/lando/core/issues/502)
 * Fixed disabled tooling commands being built as broken tasks during app init [#502](https://github.com/lando/core/issues/502)
+* Fixed `lando setup` hanging forever on macOS in non-interactive mode. It now trusts the Lando CA system wide with passwordless `sudo`, which macOS allows without a GUI prompt, and stops with a pointer to `--skip-install-ca` if macOS still asks for approval [#517](https://github.com/lando/core/issues/517)
+* Fixed `lando setup` treating a Lando CA that macOS does not trust as installed [#517](https://github.com/lando/core/issues/517)
+* Stopped non-interactive `lando setup` from permanently changing the macOS authorization rule for certificate trust settings [#517](https://github.com/lando/core/issues/517)
 
 ## v3.26.9 - [August 20, 2026](https://github.com/lando/core/releases/tag/v3.26.9)
 
