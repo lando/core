@@ -3,9 +3,11 @@
 const _ = require('lodash');
 
 module.exports = (overrides, base = '.', volumes = {}) => {
-  // Normalize any build paths
+  // Normalize any build paths, treat an empty build key as absent
   if (_.has(overrides, 'build')) {
-    if (_.isObject(overrides.build) && _.has(overrides, 'build.context')) {
+    if (_.isNull(overrides.build)) {
+      delete overrides.build;
+    } else if (_.isObject(overrides.build) && _.has(overrides, 'build.context')) {
       overrides.build.context = require('./normalize-path')(overrides.build.context, base);
     } else {
       overrides.build = require('./normalize-path')(overrides.build, base);
