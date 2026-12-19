@@ -6,14 +6,24 @@ const path = require('path');
 
 // @NOTE: the various caches below are all optional config keys so they may be undefined
 const exists = require('./exists-sync');
+const getToolingTasks = require('./get-tooling-tasks');
 
-/*
+// @NOTE: valid-jsdoc does not understand TypeScript import types.
+/* eslint-disable valid-jsdoc */
+/**
  * Helper to determine bootstrap level
+ *
+ * @param {Object} config app config
+ * @param {string} command tooling command being invoked
+ * @param {import('./get-tooling-tasks.types').ToolingTask[]} toolingTasks normalized tooling tasks
+ * @return {string} bootstrap level
  */
-const getBsLevel = (config, command) => {
+/* eslint-enable valid-jsdoc */
+const getBsLevel = (config, command, toolingTasks) => {
   if (_.has(config, `tooling.${command}.level`)) return config.tooling[command].level;
-  else if (_.find(config.tooling, {id: command}).level) return _.find(config.tooling, {id: command}).level;
-  else return (!exists(config.composeCache)) ? 'app' : 'engine';
+  const task = _.find(toolingTasks, item => (item.id || item.name.split(' ')[0]) === command);
+  if (task?.level) return task.level;
+  return (!exists(config.composeCache)) ? 'app' : 'engine';
 };
 
 /*
@@ -56,7 +66,7 @@ const engineRunner = (config, command) => (argv, lando) => {
   }
 
   // get tooling
-  app.config.tooling = require('./get-tooling-tasks')(app.config.tooling, app);
+  app.config.tooling = getToolingTasks(app.config.tooling, app);
   // get task
   // @NOTE: can we actually assume this will always find something? i **THINK** we catch upstream?
   const task = _.find(app.config.tooling, task => task.name === command);
@@ -89,6 +99,17 @@ const engineRunner = (config, command) => (argv, lando) => {
   .then(() => require('./build-tooling-task')(task, lando).run(argv));
 };
 
+// @NOTE: valid-jsdoc does not understand TypeScript import types.
+/* eslint-disable valid-jsdoc */
+/**
+ * Build the task descriptors for a Landofile and any cached core tasks.
+ *
+ * @param {Object} [config={}] app config
+ * @param {Object} [argv={}] parsed CLI args
+ * @param {import('./get-tasks.types').TaskDescriptor[]} [tasks=[]] task descriptors to extend
+ * @return {import('./get-tasks.types').TaskDescriptor[]} task descriptors for the CLI
+ */
+/* eslint-enable valid-jsdoc */
 module.exports = (config = {}, argv = {}, tasks = []) => {
   const hasRecipe = exists(config.recipeCache) && _.has(config, 'recipe');
   const {toolingRoutes, ...recipe} = hasRecipe ? JSON.parse(fs.readFileSync(config.recipeCache, {encoding: 'utf-8'})) : {};
@@ -103,31 +124,28 @@ module.exports = (config = {}, argv = {}, tasks = []) => {
   if (hasRecipe || route) config = _.merge({}, recipe, config);
   if (route) config.route = route;
 
-  // lets add ids to help match commands with args?
-  _.forEach(config.tooling, (task, command) => {
-    if (_.isObject(task) && typeof command === 'string') task.id = task.id || command.split(' ')[0];
-  });
+  // normalize the tooling once so disabled commands are dropped and nested empties never reach yargs
+  const toolingTasks = getToolingTasks(_.get(config, 'tooling', {}));
 
   // If the tooling command is being called lets assess whether we can get away with engine bootstrap level
-  const ids = _(config.tooling).map(task => task.id).filter(_.identity).value();
-  const level = (_.includes(ids, argv._[0])) ? getBsLevel(config, argv._[0]) : 'app';
+  const ids = toolingTasks.map(task => task.id || task.name.split(' ')[0]).filter(_.identity);
+  const level = (_.includes(ids, argv._[0])) ? getBsLevel(config, argv._[0], toolingTasks) : 'app';
 
-  // Load all the tasks, remember we need to remove "disabled" tasks (eg non-object tasks) here
-  _.forEach(_.get(config, 'tooling', {}), (task, command) => {
-    if (_.isObject(task)) {
-      tasks.push({
-        id: command.split(' ')[0],
-        command,
-        delegate: _.isEmpty(_.get(task, 'options', {})) && _.isEmpty(_.get(task, 'positionals', {})),
-        describe: _.get(task, 'description', `Runs ${command} commands`),
-        examples: _.get(task, 'examples', []),
-        level,
-        options: _.get(task, 'options', {}),
-        positionals: _.get(task, 'positionals', {}),
-        usage: _.get(task, 'usage', command),
-        run: (level === 'app') ? appRunner(command) : engineRunner({...config, argv}, command, task),
-      });
-    }
+  // Load all the tasks, disabled tasks are already filtered out by get-tooling-tasks
+  _.forEach(toolingTasks, task => {
+    const command = task.name;
+    tasks.push({
+      id: command.split(' ')[0],
+      command,
+      delegate: _.isEmpty(_.get(task, 'options', {})) && _.isEmpty(_.get(task, 'positionals', {})),
+      describe: _.get(task, 'description', `Runs ${command} commands`),
+      examples: _.get(task, 'examples', []),
+      level,
+      options: _.get(task, 'options', {}),
+      positionals: _.get(task, 'positionals', {}),
+      usage: _.get(task, 'usage', command),
+      run: (level === 'app') ? appRunner(command) : engineRunner({...config, argv}, command, task),
+    });
   });
 
   // get core tasks

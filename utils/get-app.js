@@ -3,6 +3,7 @@
 const _ = require('lodash');
 const fs = require('fs');
 const lmerge = require('./legacy-merge');
+const normalizeLandofile = require('./normalize-landofile');
 const path = require('path');
 const yaml = require('../components/yaml');
 
@@ -23,7 +24,7 @@ const loadLandoFile = file => {
 };
 
 module.exports = (files, userConfRoot) => {
-  const config = lmerge({}, ..._.map(files, file => loadLandoFile(file)));
+  const config = lmerge({}, ..._.map(files, file => normalizeLandofile(loadLandoFile(file))));
   // if no name then return empty object
   if (!config.name) return {};
   // cast the name to a string...just to make sure.

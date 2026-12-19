@@ -33,6 +33,10 @@ On the flip side, you might have some user-specific configuration you'd like to 
 .lando.local.yml
 ```
 
+## Empty Keys
+
+Outside of `tooling`, an empty key for a top-level setting or a `services`, `proxy` or `events` entry (or an empty item in a `proxy` or `events` list) is treated the same as leaving it out. That means commenting out everything under a key in your `.lando.local.yml` leaves the value from your `.lando.yml` in place. Under `tooling`, an empty command disables it instead; see [Disabling](./tooling.md#disabling) for more detail.
+
 ## Configuration
 
 The base override and Landofile itself are all configurable via the Lando [global config](../config/global.md). The default values are shown below:
