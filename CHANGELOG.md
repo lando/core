@@ -12,7 +12,7 @@
 * Stopped non-interactive `lando setup` from permanently changing the macOS authorization rule for certificate trust settings [#517](https://github.com/lando/core/issues/517)
 * Fixed Lando crashing when a Landofile tooling command, option, positional or example list is left empty. Empty commands are now disabled, with a warning on start [lando/lando#3759](https://github.com/lando/lando/issues/3759)
 * Fixed empty Landofile keys crashing Lando or wiping values set in other Landofiles. Outside `tooling`, an empty key now means the same as leaving it out [#529](https://github.com/lando/core/pull/529)
-* Fixed Landofile tooling overrides with lists, like `cmd` or `examples`, behaving differently before and after the first `lando start`. A list in your Landofile now replaces the recipe's list
+* Fixed Landofile tooling overrides with lists, like `cmd` or `examples`, behaving differently before and after the first `lando start`. A list in your Landofile now replaces the recipe's list [#530](https://github.com/lando/core/pull/530)
 
 ## v3.26.9 - [August 20, 2026](https://github.com/lando/core/releases/tag/v3.26.9)
 
