@@ -112,16 +112,17 @@ const engineRunner = (config, command) => (argv, lando) => {
 /* eslint-enable valid-jsdoc */
 module.exports = (config = {}, argv = {}, tasks = []) => {
   const hasRecipe = exists(config.recipeCache) && _.has(config, 'recipe');
-  const {toolingRoutes, ...recipe} = hasRecipe ? JSON.parse(fs.readFileSync(config.recipeCache, {encoding: 'utf-8'})) : {};
+  const {tooling: recipeTooling, toolingRoutes, ...recipe} = hasRecipe
+    ? JSON.parse(fs.readFileSync(config.recipeCache, {encoding: 'utf-8'}))
+    : {};
 
   // @NOTE: <app>.tooling.router is the legacy route source for plugins that do not publish recipe toolingRoutes,
   // eg @lando/upsun@1.0.0-alpha.0, which double-JSON encodes it
   const routes = toolingRoutes ?? (exists(config.toolingRouter) ? loadCacheFile(config.toolingRouter) : []);
-  const {route, tooling} = require('./apply-tooling-route')(recipe.tooling, routes);
+  const {route, tooling} = require('./resolve-tooling')(recipeTooling, routes, config.tooling);
 
-  // recipe config goes under the Landofile so Landofile tooling always wins, including over route commands
-  if (route) recipe.tooling = tooling;
-  if (hasRecipe || route) config = _.merge({}, recipe, config);
+  // recipe config goes under the Landofile while tooling is resolved separately
+  config = {...((hasRecipe || route) ? _.merge({}, recipe, config) : config), tooling};
   if (route) config.route = route;
 
   // normalize the tooling once so disabled commands are dropped and nested empties never reach yargs

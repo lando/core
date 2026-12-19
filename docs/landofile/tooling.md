@@ -324,6 +324,8 @@ tooling:
     cmd: "/app/vendor/bin/drush --root=/app/web"
 ```
 
+When you override a recipe's command, lists such as `cmd` and `examples` replace the recipe's list instead of being combined with it.
+
 Note that if your upstream tooling has interactive options you will need to either disable those options completely or set appropriate defaults to bypass them.
 
 ```yaml

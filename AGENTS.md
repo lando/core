@@ -33,7 +33,7 @@ Lando is a local development orchestration tool built around Docker, recipes, an
 - **New source directories** must be added to `jsconfig.json` `include`, `package.json` `nyc.include`, and `package.json` `pkg.scripts`.
 - **ESLint**: `require-jsdoc` applies to `FunctionDeclaration` only — arrow functions and expressions do not need JSDoc to pass lint.
 - **`examples/**/README.md`** files are executable Leia specs — edits there affect CI test behavior.
-- **Tooling routes**: recipes publish per-directory tooling as `toolingRoutes`; `utils/apply-tooling-route.js` applies the closest one on both the warm path (`utils/get-tasks.js`) and the live path (`hooks/app-add-recipes.js`) with the Landofile merged last, so change both call sites together; `<app>.tooling.router` is only a legacy fallback for plugins that do not publish `toolingRoutes`.
+- **Tooling routes and overrides**: recipes publish per-directory tooling as `toolingRoutes`; `utils/resolve-tooling.js` applies the closest route (via `utils/apply-tooling-route.js`) and merges Landofile tooling over it on both the warm path (`utils/get-tasks.js`) and the live path (`hooks/app-add-recipes.js`), so change it once there instead of per caller; `<app>.tooling.router` is only a legacy fallback for plugins that do not publish `toolingRoutes`.
 - **Landofile nulls**: empty YAML keys parse to `null`, which `_.get(x, k, default)` and default params do not replace. Landofiles are normalized once at load in `utils/normalize-landofile.js` (tooling nulls stay, they disable commands); extend that instead of adding null guards at call sites.
 
 ## TypeScript Migration
