@@ -1,5 +1,9 @@
 ## {{ UNRELEASED_VERSION }} - [{{ UNRELEASED_DATE }}]({{ UNRELEASED_LINK }})
 
+* Fixed `!load` and `!import` paths not being resolved relative to the Landofile
+* Fixed `lando init` dropping `!load` and `!import` tags and overwriting a Landofile that cannot be parsed
+* Fixed `lando init` failing on remote URLs with special characters and on some tar archives
+
 ## v3.27.0 - [December 19, 2026](https://github.com/lando/core/releases/tag/v3.27.0)
 
 * Added the Upsun plugin to default setup and bundled installations [#514](https://github.com/lando/core/pull/514)

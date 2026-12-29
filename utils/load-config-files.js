@@ -54,7 +54,8 @@ module.exports = files => _(files)
   .filter(source => exists(source) || exists(source.file))
   // If the file is just a string lets map it to an object
   .map(source => {
-    return _.isString(source) ? {file: source, data: yaml.load(fs.readFileSync(source)) || {}} : source;
+    if (!_.isString(source)) return source;
+    return {file: source, data: yaml.load(fs.readFileSync(source), {base: path.dirname(path.resolve(source))}) || {}};
   })
   // Add on the root directory for mapping purposes
   .map(source => _.merge({}, source, {root: path.dirname(source.file)}))

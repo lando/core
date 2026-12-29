@@ -7,6 +7,7 @@
 
 const chai = require('chai');
 chai.should();
+const {expect} = chai;
 
 const source = require('../sources/github').sources[0];
 const lando = {
@@ -66,5 +67,10 @@ describe('github source', () => {
       'github-repo': 'git@github.com:lando/lando.git',
     }, lando);
     steps.map(step => step.name).should.deep.equal(['wait-for-user', 'clone-repo']);
+  });
+
+  it('should quote the repository for the shell', () => {
+    const steps = source.build({'github-repo': 'git@github.com:a/b.git; id', 'github-auth': 'x'}, lando);
+    expect(steps.find(({name}) => name === 'clone-repo').cmd).to.equal('/helpers/get-remote-url.sh \'git@github.com:a/b.git; id\'');
   });
 });
