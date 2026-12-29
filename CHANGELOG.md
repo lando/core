@@ -63,6 +63,10 @@
 * Fixed a Landofile `cmd` being merged with the `cmd` of the recipe instead of replacing it
 * Fixed tooling and events not running in the working directory of their service
 * Fixed Lando options like `--channel` not reaching the tooling command they are meant for
+* Added `lando db`, `lando db-import` and `lando db-export` for database services of any recipe or Landofile
+* Fixed database imports wiping the database before checking the dump, and failed imports being reported as successful
+* Fixed database imports from stdin and of files with special characters in their name
+* Fixed database helper scripts not working with the official MySQL, MariaDB and PostgreSQL images
 
 ## v3.27.0 - [December 19, 2026](https://github.com/lando/core/releases/tag/v3.27.0)
 

@@ -85,6 +85,9 @@ module.exports = async (app, lando) => {
   // add in hostname
   app.events.on('post-init', 1, async () => await require('./hooks/app-add-hostnames')(app, lando));
 
+  // add default database tooling eg db-import, db-export, note that this needs to run before app-add-tooling
+  app.events.on('post-init', 2, async () => await require('./hooks/app-add-db-tooling')(app, lando));
+
   // run v3 build steps
   app.events.on('post-init', async () => await require('./hooks/app-run-v3-build-steps')(app, lando));
 
