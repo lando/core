@@ -1,5 +1,11 @@
 ## {{ UNRELEASED_VERSION }} - [{{ UNRELEASED_DATE }}]({{ UNRELEASED_LINK }})
 
+* Added `xdebugIdeLocation` to choose what `host.lando.internal` points to on WSL2
+* Added a warning on `lando start` when an IDE on Windows cannot be reached from the containers
+* Fixed `host.lando.internal` not reaching Windows when Docker Engine runs inside WSL2, also after network changes
+* Fixed WSL and `docker-users` membership not being detected on non-English Windows
+* Fixed elevated commands on Windows splitting arguments that contain spaces
+
 ## v3.27.0 - [December 19, 2026](https://github.com/lando/core/releases/tag/v3.27.0)
 
 * Added the Upsun plugin to default setup and bundled installations [#514](https://github.com/lando/core/pull/514)
