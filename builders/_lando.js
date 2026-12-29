@@ -194,9 +194,16 @@ module.exports = {
 
       // Add named volumes and other thingz into our primary service
       const namedVols = {};
-      _.set(namedVols, data, {});
-      _.set(namedVols, dataHome, {});
-
+      if (null !== data) {
+        _.set(namedVols, data, {});
+      }
+      if (null !== dataHome) {
+        _.set(namedVols, dataHome, {});
+        volumes.push(`${dataHome}:/var/www`);
+      }
+      if (null === entrypoint) {
+        entrypoint = undefined;
+      }
       sources.push({
         services: _.set({}, name, {
           entrypoint,
@@ -216,7 +223,13 @@ module.exports = {
       }
 
       // Add our overrides at the end
-      sources.push({services: _.set({}, name, require('../utils/normalize-overrides')(overrides, root))});
+      const namedVolumes = _.merge(
+        {},
+        _.get(_app, 'config.volumes', {}),
+        ..._.flatMap(_.get(_app, 'composeData', []), service => _.map(service.data, 'volumes')),
+        ..._.map(sources, 'volumes'),
+      );
+      sources.push({services: _.set({}, name, require('../utils/normalize-overrides')(overrides, root, namedVolumes))});
 
       // Add some info basics
       info.config = config;

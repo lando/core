@@ -39,6 +39,13 @@
 * Fixed failed image builds and pulls being reported as successful
 * Fixed containers that were only started for a command being left behind when it fails
 * Fixed line ending normalization damaging binary files in build contexts on Windows
+* Added `shouldDockerComposifyProjectName` to keep the app name unchanged as the Docker Compose project name
+* Added a combined `docker-compose.yml` for each app, for example for IDE integrations
+* Improved services from Docker Compose files to use the `lando-compose` type by default and to keep their entrypoint, command and working directory
+* Fixed relative paths in Docker Compose files and service `overrides` not being resolved against the app
+* Fixed named volumes in service `overrides` being mounted as folders of the app
+* Fixed `lando rebuild` not rebuilding services that get their build from a Docker Compose file
+* Fixed empty services like `database: ~` no longer handing a service of a Docker Compose file to Lando
 
 ## v3.27.0 - [December 19, 2026](https://github.com/lando/core/releases/tag/v3.27.0)
 
