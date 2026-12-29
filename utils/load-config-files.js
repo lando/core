@@ -39,6 +39,8 @@ const normalizePlugins = (plugins = [], baseDir = __dirname) => _(plugins)
   // @TODO: we need to figure out what the supported API for plugins should be, right now we ASSUME
   // it is a key/value pair where value is ONLY a string but we should probably support passing in objects as well
   .map((value, key) => {
+    // yaml reads a version like 1.2 as a number
+    value = String(value);
     // Try to figure out what the local path would be
     const pluginPath = path.isAbsolute(value) ? value : path.join(baseDir, value);
     // If SOMETHING exists at that path then assume its a local plugin

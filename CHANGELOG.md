@@ -29,6 +29,11 @@
 * Added `env_passthrough` to pass host environment variables to all services by name
 * Added support for setting global CLI options with `lando_cli_` environment variables, for example `lando_cli_channel`
 * Added `LANDO_CLI_ENV_JSON` to pass additional environment variables to the commands Lando runs as JSON
+* Added `loadNpmrcForPluginAuth` to use the registry credentials from `~/.npmrc` for plugins
+* Fixed `lando plugin-login` not saving logins without a scope, tokens that contain `=` and registries with a path
+* Fixed plugins, downloads and Lando updates replacing a working version with an incomplete one
+* Fixed `lando plugin-remove` deleting a local checkout that is only referenced in the config
+* Fixed downloads not verifying TLS certificates
 
 ## v3.27.0 - [December 19, 2026](https://github.com/lando/core/releases/tag/v3.27.0)
 
