@@ -123,8 +123,8 @@ module.exports = lando => {
 
         // Merge in any additional configuration options specified
         _.forEach(options.option, option => {
-          const key = _.first(option.split('='));
-          _.set(landoFile, `config.${key}`, _.last(option.split('=')));
+          const [key, ...value] = option.split('=');
+          _.set(landoFile, `config.${key}`, value.length > 0 ? value.join('=') : key);
         });
 
         // Merge and dump the config file

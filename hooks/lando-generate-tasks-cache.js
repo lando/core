@@ -28,6 +28,6 @@ module.exports = async lando => {
     })
     // Reset the task cache
     .then(() => {
-      lando.cache.set('_.tasks.cache', JSON.stringify(lando.tasks), {persist: true});
+      lando.cache.set('_.tasks.cache', JSON.stringify(_.uniqBy([...lando.tasks].reverse(), 'command').reverse()), {persist: true});
     });
 };

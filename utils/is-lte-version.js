@@ -16,7 +16,7 @@ module.exports = (a, b) => {
   if (!isDevVersion(b.version) || !isDevVersion(a.version)) return isDevVersion(b.version) > isDevVersion(a.version);
 
   // if we get here then both are dev versions so lets just calc which is ahead
-  const aahead = a.prerelease[0].split('-')[0];
-  const bahead = b.prerelease[0].split('-')[0];
+  const aahead = Number(String(a.prerelease[0]).split('-')[0]);
+  const bahead = Number(String(b.prerelease[0]).split('-')[0]);
   return bahead >= aahead;
 };

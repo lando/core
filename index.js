@@ -120,9 +120,6 @@ module.exports = async lando => {
   // also move scripts for init considerations
   lando.events.on('pre-init', 0, async () => await require('./hooks/lando-copy-v3-scripts')(lando));
 
-  // move v3 scripts directories as needed
-  lando.events.on('pre-init', 0, async () => await require('./hooks/lando-copy-v3-scripts')(lando));
-
   // set proxy config
   lando.events.on('post-bootstrap-config', async () => await require('./hooks/lando-set-proxy-config')(lando));
 

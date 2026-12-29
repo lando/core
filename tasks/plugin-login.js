@@ -86,7 +86,7 @@ module.exports = lando => {
 
         // if we have a http status code then so we can reliably do some things
         if (error.statusCode) {
-          error.message = `${error.body.error}`;
+          error.message = error.body?.error ?? error.message;
           lando.log.debug('%s request failed to %s with status code %s', error.method, error.uri, error.statusCode);
           throw error;
 

@@ -109,7 +109,9 @@ Like any global config, you can also set it with an environment variable, which 
 export LANDO_NATIVE_SSH=true
 ```
 
-Lando then keeps `StrictHostKeyChecking` on its `ssh` default and, when a service starts, copies your host `~/.ssh`, including your `config`, into the `~/.ssh` of the webroot user, e.g. `www-data`, and of `root`. Host aliases, `ProxyJump` and paths like `~/.ssh/id_rsa` in your `ssh` config work as they do on the host. Your `known_hosts` is linked instead of copied, so host keys you accept inside a service are also known on your host.
+In [`ci` mode](./global.md#ci), `nativeSsh` is on unless you set it yourself. Your CI job then needs a `known_hosts` with the hosts it connects to, otherwise `ssh` fails with `Host key verification failed`. To go back to the previous behavior, set `nativeSsh: false` or `LANDO_NATIVE_SSH=false`.
+
+With `nativeSsh`, Lando keeps `StrictHostKeyChecking` on its `ssh` default and, when a service starts, copies your host `~/.ssh`, including your `config`, into the `~/.ssh` of the webroot user, e.g. `www-data`, and of `root`. Host aliases, `ProxyJump` and paths like `~/.ssh/id_rsa` in your `ssh` config work as they do on the host. Your `known_hosts` is linked instead of copied, so host keys you accept inside a service are also known on your host.
 
 A few things to keep in mind:
 

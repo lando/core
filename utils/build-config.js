@@ -80,6 +80,12 @@ module.exports = options => {
   resolvedEngineConfig = _.isEmpty(engineConfig) ? config.engineConfig : undefined;
   // Disable docker CLI_HINTS
   config.env.DOCKER_CLI_HINTS = false;
+  // animated progress turns into unreadable logs in ci
+  if (config.ci) {
+    config.env.COMPOSE_PROGRESS ??= 'plain';
+    config.env.BUILDKIT_PROGRESS ??= 'plain';
+    config.nativeSsh ??= true;
+  }
 
   // if composeBin is set and orchestratorBin is not set then set one to the other
   if (config.composeBin && !config.orchestratorBin) config.orchestratorBin = config.composeBin;

@@ -61,7 +61,7 @@ module.exports = (lando, app) => ({
 
         // continue
         if (_.isNull(user)) user = require('../utils/get-user')(service, app.info);
-        return lando.engine.run(require('../utils/build-tooling-runner')(
+        const runner = require('../utils/build-tooling-runner')(
           app,
           command,
           service,
@@ -71,8 +71,10 @@ module.exports = (lando, app) => ({
             LANDO_DEBUG: lando.debuggy ? '1' : '',
           },
           ...opts,
-        )).catch(error => {
+        );
+        return lando.engine.run(runner).catch(async error => {
           error.hide = true;
+          error.inService = await lando.engine.docker.isRunning(runner.id).catch(() => false);
           throw error;
         });
       });

@@ -45,6 +45,19 @@ For more complex config (e.g. an object or array), you can set the envvar to a `
 By default, this is `LANDO` but you can run `lando config` and look at the `envPrefix` key to discover yours.
 :::
 
+## CI
+
+Lando switches to `ci` mode when the `CI` environment variable is set, which most CI services like GitHub Actions or Bitbucket Pipelines do. You can also turn it on or off yourself, e.g. with `LANDO_CI=false`.
+
+In `ci` mode Lando
+
+* sets `COMPOSE_PROGRESS` and `BUILDKIT_PROGRESS` to `plain` unless you set them, so the logs stay readable
+* pulls images quietly when starting an app
+* starts a stopped service and keeps it running when `lando exec`, `lando ssh` or a tooling command needs it, instead of using a throwaway container, so the next command can reuse it
+* turns on [`nativeSsh`](./ssh.md#using-ssh-like-on-the-host) unless you set it, so `ssh` inside your services verifies host keys and uses your host `~/.ssh`
+
+If your CI runner is not thrown away after a job, end the job with `lando destroy -y` or set `LANDO_CI=false`, otherwise the next job may run against containers that still mount the previous checkout.
+
 ## Examples
 
 ### Turning the proxy off

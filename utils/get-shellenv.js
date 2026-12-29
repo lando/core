@@ -9,23 +9,34 @@ module.exports = (paths = [], shell = require('./get-user-shell')()) => {
 
   // otherwise switchit
   switch (shell) {
+    case 'csh':
+    case 'csh.exe':
+    case 'tcsh':
+    case 'tcsh.exe':
+      return [
+        [`setenv PATH "${paths}:$PATH"; #landopath`, '#landopath'],
+      ];
+
     case 'powershell.exe':
+    case 'pwsh':
+    case 'pwsh.exe':
       return [
         ['# Lando'],
         [
-          `[Environment]::SetEnvironmentVariable("PATH", "${paths};" + [Environment]::GetEnvironmentVariable("PATH")) #landopath`, // eslint-disable-line max-len
+          `[Environment]::SetEnvironmentVariable("PATH", "${paths}" + [IO.Path]::PathSeparator + [Environment]::GetEnvironmentVariable("PATH")) #landopath`, // eslint-disable-line max-len
           '#landopath',
         ],
       ];
 
-    case 'cmd.exe':
-      // its more reliable and consistent to just get PATH from process.env instead of downstream in the child_process
-      // which requires we run the command in the shell and has some weirdness escaping spaces and shit
-      paths = `${paths};${process.env.PATH}`;
+    case 'cmd.exe': {
+      // setx cuts PATH off at 1024 characters, and process.env.PATH also has the PATH of the machine in it
       // @TODO: we really need to use is-elevated instead of is-root but we are ommiting for now since lando
       // really cant run elevated anyway and its a bunch of extra effort to make all of this aysnc
       // in Lando 4 this will need to be resolved though.
-      return require('is-root')() ? [[`setx /M PATH "${paths}"`]] : [[`setx PATH "${paths}"`]];
+      const scope = require('is-root')() ? 'Machine' : 'User';
+      const value = `'${paths.replace(/'/g, `''`)};' + [Environment]::GetEnvironmentVariable('PATH', '${scope}')`;
+      return [[`powershell.exe -NoProfile -Command "[Environment]::SetEnvironmentVariable('PATH', ${value}, '${scope}')"`]];
+    }
 
     default:
       return [

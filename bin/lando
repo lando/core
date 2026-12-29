@@ -84,6 +84,11 @@ const RUNTIME = process.env.LANDO_CORE_RUNTIME;
 // primarily this means getting the MININMAL amount of stuff we need to determine the runtime to be used
 let config = defaultConfig({envPrefix: ENVPREFIX, runtime: RUNTIME, userConfRoot: USERCONFROOT});
 
+// the debug output must not contain the registry credentials
+const printable = data => _.has(data, 'pluginConfig')
+  ? {...data, pluginConfig: require('../utils/mask-plugin-config')(data.pluginConfig)}
+  : data;
+
 // @NOTE: is it safe to assume configSources exists and is iterable? i think so?
 for (const file of config.configSources) {
   config = lmerge(config, require('../utils/load-file')(file));
@@ -94,11 +99,11 @@ for (const file of config.configSources) {
 if (config.envPrefix) {
   const data = require('../utils/load-envars')(config.envPrefix);
   config = lmerge(config, data);
-  debug('merged in additional config source from %o envvars with data %o', `${config.envPrefix}_*`, data);
+  debug('merged in additional config source from %o envvars with data %o', `${config.envPrefix}_*`, printable(data));
 }
 
 // log minconf result
-debug('final assembled minconf is %O', config);
+debug('final assembled minconf is %O', printable(config));
 
 // try to get app configuration and run lando, catching any early synchronous errors
 try {
@@ -116,6 +121,10 @@ try {
     path.join(config.userConfRoot, 'plugins', '@lando', 'core'),
     path.resolve(__dirname, '..'),
   ];
+
+  if (typeof _.get(config, 'plugins.@lando/core') === 'string') {
+    cores.unshift(path.resolve(config.userConfRoot, config.plugins['@lando/core']));
+  }
 
   // if appConfig points to a different core lets set that here
   if (typeof _.get(appConfig, 'plugins.@lando/core') === 'string') {
@@ -174,10 +183,10 @@ try {
   }
 
   // determine bs level
-  const bsLevel = !_.isEmpty(appConfig) && !fs.existsSync(process.landoAppCacheFile) ? 'APP' : 'TASKS';
+  const bsLevel = !_.isEmpty(appConfig) && !fs.existsSync(process.landoAppCacheFile) ? 'app' : 'tasks';
 
   // Check to see if we have a compose cache and if we dont then lets enforce a manual lando tasks cache clear
-  if (bsLevel === 'APP' && !fs.existsSync(appConfig.composeCache)) {
+  if (bsLevel === 'app' && !fs.existsSync(appConfig.composeCache)) {
     if (fs.existsSync(process.landoTaskCacheFile)) fs.unlinkSync(process.landoTaskCacheFile);
   }
 
@@ -204,7 +213,7 @@ try {
         });
       // Otherwise run as yooz
       } else {
-        return cli.run(getTasks(appConfig, cli.argv()), appConfig);
+        cli.run(getTasks(appConfig, cli.argv()), appConfig);
       }
     }).catch(error => cli.handleError(error, lando.error, verbose, lando));
   }

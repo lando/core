@@ -31,7 +31,11 @@ describe('run-v3-build', function() {
       const app = {
         _lando: {cache: {get: () => undefined}},
         addMessage() {},
-        engine: {run: async () => Promise.reject(new Error('step failed')), stop: async data => calls.push(data)},
+        engine: {
+          isRunning: async () => false,
+          run: async () => Promise.reject(new Error('step failed')),
+          stop: async data => calls.push(data),
+        },
         log: {debug() {}, info() {}},
       };
       const steps = [{compose: ['compose.yml'], project: 'app', opts: {last: prestart, stopServices: services}}];
@@ -43,5 +47,28 @@ describe('run-v3-build', function() {
     expect(await stopped(true)).to.deep.equal([{...data, opts: {}}]);
     expect(await stopped(true, ['web'])).to.deep.equal([{...data, opts: {services: ['web']}}]);
     expect(await stopped(false)).to.deep.equal([]);
+  });
+
+  it('should start the dependencies of services that already run before their build steps', async () => {
+    const calls = [];
+    const app = {
+      _lando: {cache: {get: () => undefined, set() {}}},
+      engine: {
+        isRunning: async id => id === 'app-web-1',
+        run: async () => calls.push('run'),
+        start: async data => calls.push(data),
+      },
+      log: {debug() {}, info() {}},
+    };
+    const step = (service, prestart) => ({
+      id: `app-${service}-1`, compose: ['compose.yml'], project: 'app', opts: {prestart, services: [service]},
+    });
+
+    await runV3Build(app, [step('web', true), step('web', true), step('worker', true)], 'app.build.lock');
+    expect(calls).to.deep.equal([{compose: ['compose.yml'], project: 'app', opts: {services: ['web']}}, 'run']);
+
+    calls.length = 0;
+    await runV3Build(app, [step('web', false)], 'app.build.lock');
+    expect(calls).to.deep.equal(['run']);
   });
 });

@@ -67,6 +67,15 @@
 * Fixed database imports wiping the database before checking the dump, and failed imports being reported as successful
 * Fixed database imports from stdin and of files with special characters in their name
 * Fixed database helper scripts not working with the official MySQL, MariaDB and PostgreSQL images
+* Added a `ci` mode with plain logs, quiet pulls and reused services, it is enabled when `CI` is set
+* Enabled `nativeSsh` by default in `ci` mode, set `nativeSsh: false` or `LANDO_NATIVE_SSH=false` to keep host key checking off
+* Added support for loading `@lando/core` from a path set in `plugins`
+* Fixed registry credentials showing up in the output of `lando config`
+* Fixed `lando shellenv` writing invalid syntax for `csh` and PowerShell, and cutting off the `PATH` on Windows
+* Fixed broken or incomplete caches stopping Lando from running
+* Fixed failed commands inside a service clearing the Lando caches
+* Improved `lando` to exit with an error for unknown commands
+* Improved crash reports to only be sent with explicit consent
 
 ## v3.27.0 - [December 19, 2026](https://github.com/lando/core/releases/tag/v3.27.0)
 

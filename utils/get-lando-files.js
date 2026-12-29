@@ -14,7 +14,7 @@ const traverseUp = file => _(_.range(path.dirname(file).split(path.sep).length))
 
 module.exports = (files = [], startFrom = process.cwd()) => _(files)
   .flatMap(file => traverseUp(path.resolve(startFrom, file)))
-  .sortBy().reverse()
+  .orderBy([file => file.split(path.sep).length, _.identity], ['desc', 'desc'])
   .filter(file => fs.existsSync(file) && path.isAbsolute(file))
   .thru(files => _.isEmpty(files) ? [] : [_.first(files)])
   .flatMap(dirFile => _.map(files, file => path.join(path.dirname(dirFile), file)))

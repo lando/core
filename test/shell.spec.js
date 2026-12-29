@@ -33,6 +33,7 @@ const fakeSpawn = (cmd, args) => {
         fn(Buffer.from('SPAWN: ' + command, 'utf8'));
       },
     },
+    stderr: {on: () => {}},
     on: (type, fn) => {
       if (type === 'error') fn(Buffer.from('ERROR', 'utf8'));
       else if (type === 'close') fn(errorCode(command));

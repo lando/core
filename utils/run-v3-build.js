@@ -3,6 +3,23 @@
 // Modules
 const _ = require('lodash');
 
+/**
+ * Starts the dependencies of build services that already run, eg because tooling started them with --no-deps in ci mode.
+ *
+ * @param {any} app The app
+ * @param {any[]} steps The build steps
+ * @return {Promise<void>}
+ */
+const startDependencies = async (app, steps) => {
+  const services = [];
+  for (const {id, opts} of _.uniqBy(_.filter(steps, 'opts.prestart'), 'id')) {
+    if (await app.engine.isRunning(id)) services.push(...opts.services);
+  }
+  if (_.isEmpty(services)) return;
+  const {compose, project} = steps[0];
+  await app.engine.start({compose, project, opts: {services}});
+};
+
 // adds required methods to ensure the lando v3 debugger can be injected into v4 things
 module.exports = (app, steps, lockfile, hash = 'YOU SHALL NOT PASS', {partial = false, locked = false} = {}) => {
   // the lock is for all services, so a partial rebuild may only restore it and not hide a build that still has to run
@@ -11,7 +28,8 @@ module.exports = (app, steps, lockfile, hash = 'YOU SHALL NOT PASS', {partial = 
   if (_.isEmpty(steps) && partial && locked) app._lando.cache.set(lockfile, hash, {persist: true});
   if (!_.isEmpty(steps) && !app._lando.cache.get(lockfile)) {
     app.log.info('running build steps...');
-    return app.engine.run(steps)
+    return startDependencies(app, steps)
+    .then(() => app.engine.run(steps))
     // Save the new hash if everything works out ok
     .then(() => {
       if (canLock) app._lando.cache.set(lockfile, hash, {persist: true});

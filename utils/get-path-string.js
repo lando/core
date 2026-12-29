@@ -7,6 +7,7 @@ module.exports = (paths = [], shell = require('./get-user-shell')()) => {
   // otherwise switchit
   switch (shell) {
     case 'powershell.exe':
+    case 'pwsh.exe':
     case 'cmd.exe':
       return paths.join(';');
 
