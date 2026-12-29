@@ -9,6 +9,16 @@
 * Fixed `!load` and `!import` paths not being resolved relative to the Landofile
 * Fixed `lando init` dropping `!load` and `!import` tags and overwriting a Landofile that cannot be parsed
 * Fixed `lando init` failing on remote URLs with special characters and on some tar archives
+* Added a `stripPrefix` option to proxy routes, set it to `false` to keep the path prefix when forwarding requests
+* Added the name of the process that holds the proxy port to the warning about fallback ports
+* Enabled the Traefik dashboard in the proxy by default
+* Improved `lando start` to warn instead of fail when no proxy port is free
+* Fixed the proxy being started twice and aliases getting lost when several apps start at the same time
+* Fixed wildcard proxy hosts taking precedence over exact ones
+* Fixed proxy URLs with a scheme, path or port being duplicated or shown incorrectly in `lando info`
+* Fixed proxy certificates and config of an app being left behind after it is destroyed
+* Fixed Traefik logging errors about missing certificates for Lando 4 services with `certs: false`
+* Improved the proxy to only log errors instead of debug messages
 
 ## v3.27.0 - [December 19, 2026](https://github.com/lando/core/releases/tag/v3.27.0)
 

@@ -22,9 +22,9 @@ const defaults = {
     proxyCache: 'proxyCache',
     proxyCommand: [
       '/entrypoint.sh',
-      '--log.level=DEBUG',
+      '--log.level=ERROR',
       '--api.insecure=true',
-      '--api.dashboard=false',
+      '--api.dashboard=true',
       '--providers.docker=true',
       '--entrypoints.https.address=:443',
       '--entrypoints.http.address=:80',
