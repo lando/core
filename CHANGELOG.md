@@ -1,5 +1,12 @@
 ## {{ UNRELEASED_VERSION }} - [{{ UNRELEASED_DATE }}]({{ UNRELEASED_LINK }})
 
+* Fixed `lando setup` hanging when a setup task fails before the tasks that depend on it have started
+* Fixed `lando setup` continuing after Docker or Docker Compose could not be installed
+* Fixed `lando setup` not using the chosen Docker Compose version and overwriting a custom `orchestratorBin`
+* Fixed `lando setup` failing when Docker Desktop is missing and its installation is skipped
+* Fixed the CA installation on WSL2 failing because it ran before the CA was created
+* Fixed a warning about a missing certificate when services with the Lando CA start
+
 ## v3.27.0 - [December 19, 2026](https://github.com/lando/core/releases/tag/v3.27.0)
 
 * Added the Upsun plugin to default setup and bundled installations [#514](https://github.com/lando/core/pull/514)

@@ -72,5 +72,4 @@ if [ ! -f "$CA_CERT_CONTAINER" ]; then
   mkdir -p /usr/local/share/ca-certificates
   lando_info "$CA_CERT_CONTAINER not found... copying $LANDO_CA_CERT over"
   cp -f $LANDO_CA_CERT $CA_CERT_CONTAINER
-  echo "$CA_CERT_FILENAME" >> /etc/ca-certificates.conf
 fi
