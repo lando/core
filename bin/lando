@@ -143,6 +143,33 @@ try {
     if (fs.existsSync(process.landoAppCacheFile)) fs.unlinkSync(process.landoAppCacheFile);
   }
 
+  // host.lando.internal is baked into the generated compose files so if it has moved on us eg the wsl2 vm restarted or
+  // the windows network changed then running containers and what we have cached are stale
+  try {
+    const {extraHost, moved} = require(`${COREBASE}/utils/get-host-lando-internal`)({
+      cacheDir: path.join(config.userConfRoot, 'cache'),
+      ideLocation: config.xdebugIdeLocation,
+    });
+
+    if (moved) {
+      const Log = require(`${COREBASE}/lib/logger`);
+      const updated = require(`${COREBASE}/utils/update-host-lando-internal`)(extraHost, {log: new Log(cli.defaultConfig())});
+      debug('pointed host.lando.internal at %o in running containers %o', extraHost, updated);
+    }
+
+    const cached = fs.existsSync(process.landoAppCacheFile ?? '')
+      ? JSON.parse(fs.readFileSync(process.landoAppCacheFile, {encoding: 'utf-8'}))
+      : {};
+
+    if (typeof cached.hostLandoInternal === 'string' && cached.hostLandoInternal !== extraHost) {
+      debug('host.lando.internal moved from %o to %o, purging compose cache', cached.hostLandoInternal, extraHost);
+      fs.unlinkSync(process.landoAppCacheFile);
+      if (fs.existsSync(process.landoTaskCacheFile)) fs.unlinkSync(process.landoTaskCacheFile);
+    }
+  } catch (error) {
+    debug('could not check whether host.lando.internal is still valid %o', error.message);
+  }
+
   // determine bs level
   const bsLevel = !_.isEmpty(appConfig) && !fs.existsSync(process.landoAppCacheFile) ? 'APP' : 'TASKS';
 

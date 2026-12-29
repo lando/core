@@ -52,7 +52,12 @@ module.exports = async ({
     case 'wsl': {
       const {stdout} = await require('./run-command')(
         'powershell.exe',
-        ['-Command', 'Get-ChildItem -Path Cert:\\CurrentUser\\Root | Select-Object -ExpandProperty Thumbprint'],
+        [
+          '-NoProfile',
+          '-NonInteractive',
+          '-Command',
+          'Get-ChildItem -Path Cert:\\CurrentUser\\Root | Select-Object -ExpandProperty Thumbprint',
+        ],
       );
 
       fingerprints.push(...stdout

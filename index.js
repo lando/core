@@ -40,6 +40,9 @@ const defaults = {
     proxyHttpFallbacks: ['8000', '8080', '8888', '8008'],
     proxyHttpsFallbacks: ['444', '4433', '4444', '4443'],
     proxyPassThru: true,
+    // where the users ide/debugger is listening, this governs what host.lando.internal points at
+    // one of: "auto" (default), "wsl2", "container" or an explicit ip address
+    xdebugIdeLocation: 'auto',
   },
 };
 
@@ -73,6 +76,15 @@ module.exports = async lando => {
   const caKey = path.join(caDir, `${caName}.key`);
 
   const platform = lando.config.os.landoPlatform;
+
+  // work out what host.lando.internal needs to resolve to, this is mostly a wsl2 concern eg the ide is over on
+  // windows but the containers are in wsl2 so "host-gateway" only ever gets us as far as the linux side
+  const hostLandoInternal = require('./utils/get-host-lando-internal')({
+    cache: lando.cache,
+    ideLocation: lando.config.xdebugIdeLocation,
+  });
+  // bin/lando normally handles this first, but an older bin/lando loading this core would not
+  if (hostLandoInternal.moved) require('./utils/update-host-lando-internal')(hostLandoInternal.extraHost, {log: lando.log});
 
   // ensure some dirs exist before we start
   _.forEach([binDir, caDir, sshDir], dir => fs.mkdirSync(dir, {recursive: true}));
@@ -163,6 +175,7 @@ module.exports = async lando => {
     caCert,
     caDomain,
     caKey,
+    hostLandoInternal,
     maxKeyWarning: 10,
     networkBridge: 'lando_bridge_network',
     networkLimit: 32,

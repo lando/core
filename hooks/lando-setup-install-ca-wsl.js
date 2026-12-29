@@ -55,14 +55,14 @@ module.exports = async (lando, options) => {
 
       // Assemble the installation command
       const script = path.join(lando.config.userConfRoot, 'scripts', 'install-system-ca-win32.ps1');
-      const args = ['-CA', caCert];
+      const args = ['-CA', require('../utils/wslpath-2-winpath')(caCert)];
 
       // Add optional arguments
       if (options.debug || options.verbose > 0 || lando.debuggy) args.push('-Debug');
       if (!lando.config.isInteractive) args.push('-NonInteractive');
 
       // Run the installation command
-      const result = await require('../utils/run-powershell-script')(script, args, {debug});
+      const result = await require('../utils/run-powershell-script')(script, args, {debug, toWSLPath: true});
 
       // Update task title on successful installation
       task.title = 'Installed Lando Development Certificate Authority (CA) to Windows store';
