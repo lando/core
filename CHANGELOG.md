@@ -34,6 +34,11 @@
 * Fixed plugins, downloads and Lando updates replacing a working version with an incomplete one
 * Fixed `lando plugin-remove` deleting a local checkout that is only referenced in the config
 * Fixed downloads not verifying TLS certificates
+* Added support for `DOCKER_HOST`, `DOCKER_CONTEXT` and the current Docker context
+* Improved the Docker lookup to use the `docker` binary from the `PATH`
+* Fixed failed image builds and pulls being reported as successful
+* Fixed containers that were only started for a command being left behind when it fails
+* Fixed line ending normalization damaging binary files in build contexts on Windows
 
 ## v3.27.0 - [December 19, 2026](https://github.com/lando/core/releases/tag/v3.27.0)
 

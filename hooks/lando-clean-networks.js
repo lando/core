@@ -36,7 +36,8 @@ module.exports = async lando => {
     // and remove it
     .each(net => {
       lando.log.warn('Removing old network %s', net.id);
-      net.remove();
+      // another lando process may have removed it already
+      return net.remove().catch(error => lando.log.debug('could not remove network %s %s', net.id, error.message));
     });
   }
 });
