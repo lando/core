@@ -24,6 +24,8 @@
 * Fixed `host.lando.internal` not reaching Windows when Docker Engine runs inside WSL2, also after network changes
 * Fixed WSL and `docker-users` membership not being detected on non-English Windows
 * Fixed elevated commands on Windows splitting arguments that contain spaces
+* Added `nativeSsh` to use the host SSH config and host key checking inside `api: 3` services
+* Fixed `keys: []` loading all SSH keys instead of none
 
 ## v3.27.0 - [December 19, 2026](https://github.com/lando/core/releases/tag/v3.27.0)
 

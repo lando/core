@@ -8,7 +8,8 @@ const {nanoid} = require('nanoid');
 
 // Helper to set the LANDO_LOAD_KEYS var
 const getKeys = (keys = true) => {
-  if (_.isArray(keys)) return keys.join(' ');
+  // load-keys.sh takes an empty value for unset and would load all of them
+  if (_.isArray(keys)) return keys.join(' ') || 'false';
   return keys.toString();
 };
 
@@ -284,6 +285,7 @@ module.exports = async (app, lando) => {
       LANDO_APP_ROOT_BIND: app.root,
       LANDO_APP_COMMON_NAME: _.truncate(app.project, {length: 64}),
       LANDO_LOAD_KEYS: getKeys(_.get(app, 'config.keys')),
+      LANDO_NATIVE_SSH: String(_.get(app, 'config.nativeSsh', _.get(lando, 'config.nativeSsh', false))),
       BITNAMI_DEBUG: 'true',
     },
     labels: {
