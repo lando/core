@@ -144,7 +144,7 @@ module.exports = async (app, lando) => {
   // v4 parts of the app are ready
   app.events.on('ready', 6, async () => await require('./hooks/app-v4-ready')(app, lando));
 
-  // this is a gross hack we need to do to reset the engine because the lando 3 runtime has no idea
+  // the app built its engine before lando setup could install compose or switch the docker context
   app.events.on('ready-engine', 1, async () => await require('./hooks/app-reset-orchestrator')(app, lando));
 
   // Discover portforward true info
