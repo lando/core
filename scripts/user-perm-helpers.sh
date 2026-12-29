@@ -6,35 +6,19 @@
 # Set the module
 LANDO_MODULE="userperms"
 
-# Adding user if needed
-add_user() {
-  local USER=$1
-  local GROUP=$2
-  local UID=$3
-  local GID=$4
-  local DISTRO=$5
-  local EXTRAS="$6"
-  if [ "$DISTRO" = "alpine" ]; then
-    if ! groups | grep "$GROUP" > /dev/null 2>&1; then addgroup -g "$GID" "$GROUP" 2>/dev/null; fi
-    if ! id -u "$GROUP" > /dev/null 2>&1; then adduser -H -D -G "$GROUP" -u "$UID" "$USER" "$GROUP" 2>/dev/null; fi
-  else
-    if ! groups | grep "$GROUP" > /dev/null 2>&1; then groupadd --force --gid "$GID" "$GROUP" 2>/dev/null; fi
-    if ! id -u "$GROUP" > /dev/null 2>&1; then useradd --gid "$GID" --uid "$UID" $EXTRAS "$USER" 2>/dev/null; fi
-  fi;
-}
-
 # Verify user
 verify_user() {
   local USER=$1
   local GROUP=$2
-  local DISTRO=$3
   id -u "$USER" > /dev/null 2>&1
-  groups | grep "$GROUP" > /dev/null 2>&1
-  if [ "$DISTRO" = "alpine" ]; then
+  groups "$USER" | grep "$GROUP" > /dev/null 2>&1
+  if command -v chsh > /dev/null 2>&1 ; then
+    if command -v /bin/bash > /dev/null 2>&1 ; then
+      chsh -s /bin/bash $USER || true
+    fi;
+  else
     true
     # is there a chsh we can use? do we need to?
-  else
-    chsh -s /bin/bash $USER || true
   fi;
 }
 
@@ -44,31 +28,44 @@ reset_user() {
   local GROUP=$2
   local HOST_UID=$3
   local HOST_GID=$4
-  local DISTRO=$5
-  local HOST_GROUP=$GROUP
-  if getent group "$HOST_GID" 1>/dev/null 2>/dev/null; then
-    HOST_GROUP=$(getent group "$HOST_GID" | cut -d: -f1)
-  fi
-  if [ "$DISTRO" = "alpine" ]; then
-    deluser "$USER" 2>/dev/null
-    addgroup -g "$HOST_GID" "$GROUP" 2>/dev/null | addgroup "$GROUP" 2>/dev/null
-    addgroup -g "$HOST_GID" "$HOST_GROUP" 2>/dev/null
-    adduser -u "$HOST_UID" -G "$HOST_GROUP" -h /var/www -D "$USER" 2>/dev/null
-    adduser "$USER" "$GROUP" 2>/dev/null
+
+  if getent group "$GROUP" 1>/dev/null 2>/dev/null; then
+    local CURRENT_GID=$(getent group "$GROUP" | cut -d: -f3)
+    if [ "$CURRENT_GID" != "$HOST_GID" ]; then
+      if ! groupmod -o -g "$HOST_GID" "$GROUP"; then
+        lando_warn "groupmod failed to set $GROUP to GID $HOST_GID"
+      fi
+    fi
   else
-    if [ "$(id -u $USER)"  != "$HOST_UID" ]; then
-      usermod -o -u "$HOST_UID" "$USER" 2>/dev/null
+    if ! groupadd -o -g "$HOST_GID" "$GROUP"; then
+      lando_warn "groupadd failed to create $GROUP with GID $HOST_GID"
     fi
-    groupmod -g "$HOST_GID" "$GROUP" 2>/dev/null || true
-    if [ "$(id -u $USER)"  != "$HOST_UID" ]; then
-      usermod -g "$HOST_GID" "$USER" 2>/dev/null || true
+  fi
+
+  if id -u "$USER" 1>/dev/null 2>/dev/null; then
+    if [ "$(id -u "$USER")" != "$HOST_UID" ]; then
+      if ! usermod -o -u "$HOST_UID" "$USER"; then
+        lando_warn "usermod failed to set $USER to UID $HOST_UID"
+      fi
     fi
-    usermod -a -G "$GROUP" "$USER" 2>/dev/null || true
-  fi;
-  # If this mapping is incorrect lets abort here
-  if [ "$(id -u $USER)" != "$HOST_UID" ]; then
-    lando_warn "Looks like host/container user mapping was not possible! aborting..."
-    exit 0
+    if [ "$(id -g "$USER")" != "$HOST_GID" ]; then
+      if ! usermod -g "$HOST_GID" "$USER"; then
+        lando_warn "usermod failed to set $USER to GID $HOST_GID"
+      fi
+    fi
+  else
+    if ! useradd -o -m -u "$HOST_UID" -g "$HOST_GID" "$USER"; then
+      lando_warn "useradd failed to create $USER with UID $HOST_UID"
+    fi
+  fi
+
+  if [ "$(id -u "$USER" 2>/dev/null)" != "$HOST_UID" ]; then
+    lando_warn "Could not map $USER to UID $HOST_UID, aborting..."
+    exit 1
+  fi
+  if [ "$(id -g "$USER" 2>/dev/null)" != "$HOST_GID" ]; then
+    lando_warn "Could not map $USER to GID $HOST_GID, aborting..."
+    exit 1
   fi
 }
 
@@ -78,33 +75,46 @@ reset_user() {
 perm_sweep() {
   local USER=$1
   local GROUP=$2
-  local OTHER_DIR=$3
+  local USER_HOME=$3
+  local OTHER_DIR=$4
 
-  # Start with the directories that are likely blockers
-  chown -R $USER:$GROUP /usr/local/bin
-  chown $USER:$GROUP /var/www
-  chown $USER:$GROUP /app
   chmod 755 /var/www
 
   # Do other dirs first if we have them
   if [ ! -z "$OTHER_DIR" ]; then
-    chown -R $USER:$GROUP $OTHER_DIR >/dev/null 2>&1 &
+    nohup chown -R $USER:$GROUP $OTHER_DIR >> /tmp/perms.out 2>> /tmp/perms.err && lando_info "chowned $OTHER_DIR" &
   fi
 
-  # Do a background sweep
-  nohup find /app -not -user $USER -execdir chown $USER:$GROUP {} \+ > /tmp/perms.out 2> /tmp/perms.err &
-  nohup find /var/www/.ssh -not -user $USER -execdir chown $USER:$GROUP {} \+ > /tmp/perms.out 2> /tmp/perms.err &
-  nohup find /user/.ssh -not -user $USER -execdir chown $USER:$GROUP {} \+ > /tmp/perms.out 2> /tmp/perms.err &
-  nohup find /var/www -not -user $USER -execdir chown $USER:$GROUP {} \+ > /tmp/perms.out 2> /tmp/perms.err &
-  nohup find /usr/local/bin -not -user $USER -execdir chown $USER:$GROUP {} \+ > /tmp/perms.out 2> /tmp/perms.err &
-  nohup chmod -R 755 /var/www >/dev/null 2>&1 &
+  # Host bind mounts under /var/www are skipped, docker volumes show up as .../volumes/<name>/_data and are chowned
+  # mountinfo writes a space as \040, the ? wildcard keeps such a path in one word and find still matches it
+  # set -f because the shell must not expand that wildcard itself
+  set -f
+  PRUNE_ARGS=""
+  if [ -f /proc/self/mountinfo ]; then
+    for mnt in $(awk '$5 ~ "^/var/www/.+" && $4 !~ "/volumes/[^/]+/_data$" {gsub(/\\[0-7][0-7][0-7]/, "?", $5); print $5}' /proc/self/mountinfo); do
+      PRUNE_ARGS="$PRUNE_ARGS -path $mnt -prune -o"
+    done
+  fi
 
-  # Lets also make some /usr/locals chowned
-  nohup find /usr/local/lib -not -user $USER -execdir chown $USER:$GROUP {} \+ > /tmp/perms.out 2> /tmp/perms.err &
-  nohup find /usr/local/share -not -user $USER -execdir chown $USER:$GROUP {} \+ > /tmp/perms.out 2> /tmp/perms.err &
-  nohup find /usr/local -not -user $USER -execdir chown $USER:$GROUP {} \+ > /tmp/perms.out 2> /tmp/perms.err &
+  # Do permission sweep and wait for completion
+  nohup find /var/www $PRUNE_ARGS -not -user $USER -exec chown $USER:$GROUP {} + >> /dev/null 2>> /tmp/perms.err && lando_info "chowned /var/www" &
+  nohup find /usr/local $PRUNE_ARGS -not -user $USER -exec chown $USER:$GROUP {} + >> /tmp/perms.out 2>> /tmp/perms.err && lando_info "chowned /usr/local" &
+  set +f
+  # -xdev keeps chmod out of bind mounts, else it would open up host files like a mounted ~/.ssh
+  nohup sh -c 'find /tmp -xdev -exec chmod a+rwX {} + && chmod 1777 /tmp' >> /tmp/perms.out 2>> /tmp/perms.err && lando_info "opened up /tmp" &
 
-  # Make sure we chown the $USER home directory
-  nohup find $(getent passwd $USER | cut -d : -f 6) -not -user $USER -execdir chown $USER:$GROUP {} \+ > /tmp/perms.out 2> /tmp/perms.err &
-  nohup find /lando -not -user $USER -execdir chown $USER:$GROUP {} \+ > /tmp/perms.out 2> /tmp/perms.err &
+  if [ -d "$USER_HOME" ]; then
+    nohup find "$USER_HOME" $PRUNE_ARGS -not -user $USER -exec chown $USER:$GROUP {} + >> /tmp/perms.out 2>> /tmp/perms.err && lando_info "chowned $USER_HOME" &
+  fi
+  if [ -d /lando/keys ]; then
+    nohup chown -R $USER:$GROUP /lando/keys >> /tmp/perms.out 2>> /tmp/perms.err && lando_info "chowned /lando/keys" &
+  fi
+
+  wait
+  lando_info "perm sweep complete"
+
+  if [ -s /tmp/perms.err ]; then
+    lando_warn "Perm sweep errors occured! This may or not impact you (dangling symlinks or read-only filesystem errors are fine)"
+    lando_warn "$(cat /tmp/perms.err)"
+  fi
 }

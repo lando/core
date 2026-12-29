@@ -46,6 +46,14 @@
 * Fixed named volumes in service `overrides` being mounted as folders of the app
 * Fixed `lando rebuild` not rebuilding services that get their build from a Docker Compose file
 * Fixed empty services like `database: ~` no longer handing a service of a Docker Compose file to Lando
+* Changed `api: 3` services to mount only `~/.ssh` and `~/.gitconfig` instead of the whole home directory by default, set `homeMount: true` in the global config to mount all of it
+* Improved `api: 3` services to keep running when their command exits
+* Fixed the permission setup failing in images without `bash`
+* Fixed autorun scripts running more than once
+* Fixed `lando rebuild --service` stopping other services and running their build steps again
+* Fixed `excludes` being populated again on every start
+* Fixed healthchecks staying active after they are removed from the Landofile
+* Fixed containers not being restarted after a failed build step, so they never loaded the config of earlier steps
 
 ## v3.27.0 - [December 19, 2026](https://github.com/lando/core/releases/tag/v3.27.0)
 

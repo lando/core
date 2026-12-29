@@ -28,7 +28,8 @@ module.exports = async (app, lando) => {
     const Service = lando.factory.get(service.type, service.api);
     const data = new Service(service.name, _.merge({}, service, {_app: app}), lando.factory);
     const cachedInfo = _.find(app.cachedInfo, {service: service.name}) ?? {};
-    const info = _.merge({}, cachedInfo, data.info);
+    // the service sets everything else, and what it no longer sets has to go away
+    const info = _.merge({}, _.pick(cachedInfo, ['healthy']), data.info);
 
     // add da data
     app.add(data);

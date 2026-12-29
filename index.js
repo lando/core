@@ -87,7 +87,9 @@ module.exports = async lando => {
   if (hostLandoInternal.moved) require('./utils/update-host-lando-internal')(hostLandoInternal.extraHost, {log: lando.log});
 
   // ensure some dirs exist before we start
-  _.forEach([binDir, caDir, sshDir], dir => fs.mkdirSync(dir, {recursive: true}));
+  // docker would create the missing host dirs of the /lando mounts as root
+  const mountDirs = ['config', 'keys'].map(dir => path.join(lando.config.userConfRoot, dir));
+  _.forEach([binDir, caDir, sshDir, ...mountDirs], dir => fs.mkdirSync(dir, {recursive: true}));
 
   // ensure we munge plugin stuff together appropriately
   lando.events.once('pre-install-plugins', async options => await require('./hooks/lando-setup-common-plugins')(lando, options));

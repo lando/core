@@ -115,7 +115,7 @@ A few things to keep in mind:
 
 * Changes to your host `~/.ssh` reach a service on its next start, e.g. with `lando restart`. Changes made inside a service are not written back to your host, except for `known_hosts`.
 * Files that already exist in the service's `~/.ssh`, for example from the image, are left alone.
-* Private keys, also those in subfolders of `~/.ssh`, follow the `keys` option above, so `keys: false` or a list of keys also limits what is copied. With `keys: false` and `homeMount: false`, your host `~/.ssh` is not available at all.
+* Private keys, also those in subfolders of `~/.ssh`, follow the `keys` option above, so `keys: false` or a list of keys also limits what is copied. With `keys: false`, your host `~/.ssh` is not available at all, unless you set `homeMount: true`.
 * `UseKeychain`, which only exists on macOS, is ignored, and `ssh` uses the agent from `SSH_AUTH_SOCK` instead of an `IdentityAgent` from your host config.
 * Nothing is copied into a `~/.ssh` that is on a mount from your host, e.g. your app or a custom mount of the home, since the keys would end up on your host. Entries in your host `~/.ssh` that are links to files outside of it, e.g. from a dotfiles repo, are not available in the service and get skipped with a warning.
 * This applies to services with `api: 3` that have `bash`.
