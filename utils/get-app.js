@@ -12,7 +12,7 @@ const yaml = require('../components/yaml');
  */
 const loadLandoFile = file => {
   try {
-    return yaml.load(fs.readFileSync(file));
+    return yaml.load(fs.readFileSync(file), {base: path.dirname(path.resolve(file))});
   } catch (e) {
     const isYaml = e instanceof yaml.YAMLException && e.mark;
     const details = isYaml

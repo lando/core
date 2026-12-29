@@ -6,6 +6,9 @@
 * Fixed `lando setup` failing when Docker Desktop is missing and its installation is skipped
 * Fixed the CA installation on WSL2 failing because it ran before the CA was created
 * Fixed a warning about a missing certificate when services with the Lando CA start
+* Fixed `!load` and `!import` paths not being resolved relative to the Landofile
+* Fixed `lando init` dropping `!load` and `!import` tags and overwriting a Landofile that cannot be parsed
+* Fixed `lando init` failing on remote URLs with special characters and on some tar archives
 
 ## v3.27.0 - [December 19, 2026](https://github.com/lando/core/releases/tag/v3.27.0)
 

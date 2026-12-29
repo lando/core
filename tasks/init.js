@@ -19,9 +19,9 @@ const showInit = (lando, options) => {
 };
 
 // Helper for basic YAML
-const getYaml = (dest, options, lando) => {
-  // Get existing lando if we have it
-  const existingLando = (fs.existsSync(dest)) ? lando.yaml.load(dest) : {};
+const getYaml = (dest, options) => {
+  // Get existing lando if we have it, and stop on a broken one instead of overwriting it
+  const existingLando = (fs.existsSync(dest)) ? require('../components/yaml').load(dest) ?? {} : {};
   // Set the basics
   const landoConfig = {name: options.name, recipe: options.recipe};
   // Set the webroot if we have one
@@ -109,7 +109,7 @@ module.exports = lando => {
       if (config !== false) {
         // Where are we going?
         const dest = path.join(options.destination, '.lando.yml');
-        const landoFile = getYaml(dest, options, lando);
+        const landoFile = getYaml(dest, options);
 
         // Get a lower level config if needed, merge in current recipe config
         if (options.full) {
@@ -128,7 +128,7 @@ module.exports = lando => {
         });
 
         // Merge and dump the config file
-        lando.yaml.dump(dest, _.merge(landoFile, config));
+        lando.yaml.dump(dest, _.merge(landoFile, config), {keepImports: true});
       }
 
       // Show it
