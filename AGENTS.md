@@ -35,6 +35,7 @@ Lando is a local development orchestration tool built around Docker, recipes, an
 - **`examples/**/README.md`** files are executable Leia specs — edits there affect CI test behavior.
 - **Tooling routes and overrides**: recipes publish per-directory tooling as `toolingRoutes`; `utils/resolve-tooling.js` applies the closest route (via `utils/apply-tooling-route.js`) and merges Landofile tooling over it on both the warm path (`utils/get-tasks.js`) and the live path (`hooks/app-add-recipes.js`), so change it once there instead of per caller; `<app>.tooling.router` is only a legacy fallback for plugins that do not publish `toolingRoutes`.
 - **Landofile nulls**: empty YAML keys parse to `null`, which `_.get(x, k, default)` and default params do not replace. Landofiles are normalized once at load in `utils/normalize-landofile.js` (tooling nulls stay, they disable commands; an empty service becomes `{}`, because `database: ~` hands a compose service to Lando); extend that instead of adding null guards at call sites.
+- **Tooling workdir**: `utils/build-tooling-task.js` resolves it per command at run time through `utils/get-tooling-workdir.js`, because the service may be dynamic (`:option`) or differ per command and the warm path only knows the cached `mounts` while the live path only knows `info` and `v4.services`; do not compute it when the task is built.
 
 ## TypeScript Migration
 - We are incrementally migrating to TypeScript via JSDoc type definitions. Add `@param`, `@return`, `@typedef` to any functions you modify or create.

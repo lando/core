@@ -54,6 +54,15 @@
 * Fixed `excludes` being populated again on every start
 * Fixed healthchecks staying active after they are removed from the Landofile
 * Fixed containers not being restarted after a failed build step, so they never loaded the config of earlier steps
+* Added an `_init` service to run tooling and events before the app starts
+* Added a `lando` service for events to run tooling commands
+* Added `compose_env_file` to load env files for Docker Compose
+* Added `--deps` and `--auto-remove` to control the containers that commands start
+* Improved `lando exec` to also work when the app is not running
+* Fixed tooling commands dropping empty arguments, passing arguments twice and expanding shell characters in them
+* Fixed a Landofile `cmd` being merged with the `cmd` of the recipe instead of replacing it
+* Fixed tooling and events not running in the working directory of their service
+* Fixed Lando options like `--channel` not reaching the tooling command they are meant for
 
 ## v3.27.0 - [December 19, 2026](https://github.com/lando/core/releases/tag/v3.27.0)
 

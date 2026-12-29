@@ -20,6 +20,9 @@ module.exports = async (app, lando) => {
 
     // Add the tasks after we init the app
     _.forEach(require('../utils/get-tooling-tasks')(app.config.tooling, app), task => {
+      // the bootstrap already added the _init tasks
+      if (task.service === '_init' && _.some(app.tasks, {command: task.name})) return;
+
       app.log.debug('adding app cli task %s', task.name);
       const injectable = _.has(app, 'engine') ? app : lando;
       app.tasks.push(require('../utils/build-tooling-task')(task, injectable));

@@ -30,13 +30,15 @@ module.exports = async (app, lando) => {
       hostLandoInternal: _.get(lando, 'config.hostLandoInternal.extraHost', null),
       info: _.cloneDeep(app.info).map(service => ({...service, hostname: [], urls: []})),
       name: app.name,
-      overrides: {
-        tooling: app._coreToolingOverrides,
-      },
+      mounts: require('./utils/get-mounts')(_.get(app, 'v4.services', {})),
       primary: app._defaultService,
       project: app.project,
       root: app.root,
       sapis: require('./utils/get-service-apis')(app),
+      coreTooling: app._coreDbTooling,
+      overrides: {
+        tooling: app._coreToolingOverrides,
+      },
     }, {persist: true});
   };
 
@@ -49,26 +51,7 @@ module.exports = async (app, lando) => {
   app.v4.services = [];
   app.v4.composeCache = `${app.name}.compose.cache`;
 
-  // Add compose cache v4 updaters
-  // add compose cache updated
-  app.v4.updateComposeCache = () => {
-    lando.cache.set(app.v4.composeCache, {
-      allServices: app.allServices,
-      compose: app.compose,
-      containers: app.containers,
-      info: _.cloneDeep(app.info).map(service => ({...service, hostname: [], urls: []})),
-      name: app.name,
-      mounts: require('./utils/get-mounts')(_.get(app, 'v4.services', {})),
-      primary: app._defaultService,
-      project: app.project,
-      root: app.root,
-      sapis: require('./utils/get-service-apis')(app),
-      overrides: {
-        tooling: app._coreToolingOverrides,
-      },
-
-    }, {persist: true});
-  };
+  app.v4.updateComposeCache = app.updateComposeCache;
 
   // front load top level networks
   app.v4.addNetworks = (data = {}) => {
@@ -126,6 +109,9 @@ module.exports = async (app, lando) => {
   // add proxy info as needed
   app.events.on('post-init', async () => await require('./hooks/app-add-proxy-info')(app, lando));
 
+  // Add _init tooling for bootstrap reference
+  app.events.on('pre-bootstrap', async () => await require('./hooks/app-add-init-tooling')(app, lando));
+
   // Collect info so we can inject LANDO_INFO
   // @NOTE: this is not currently the full lando info because a lot of it requires the app to be on
   app.events.on('post-init', 10, async () => await require('./hooks/app-set-lando-info')(app, lando));
@@ -145,7 +131,8 @@ module.exports = async (app, lando) => {
   app.events.on('pre-start', 2, async () => await require('./hooks/app-generate-v3-certs')(app, lando, {requireCa: true}));
 
   // set tooling compose cache
-  app.events.on('ready', async () => await require('./hooks/app-set-compose-cache')(app, lando));
+  // an init without the engine misses the compose services and would overwrite the cache of the full one
+  app.events.on('ready', async () => app._noEngine ? undefined : await require('./hooks/app-set-compose-cache')(app, lando));
 
   // v4 parts of the app are ready
   app.events.on('ready', 6, async () => await require('./hooks/app-v4-ready')(app, lando));
@@ -158,7 +145,7 @@ module.exports = async (app, lando) => {
 
   // Save a compose cache every time the app is ready, we have to duplicate this for v4 because we modify the
   // composeData after the v3 app.ready event
-  app.events.on('ready-v4', async () => await require('./hooks/app-set-v4-compose-cache')(app, lando));
+  app.events.on('ready-v4', async () => app._noEngine ? undefined : await require('./hooks/app-set-v4-compose-cache')(app, lando));
 
   // Otherwise set on rebuilds
   // NOTE: We set this pre-rebuild because post-rebuild runs after post-start because you would need to
@@ -264,7 +251,7 @@ module.exports = async (app, lando) => {
   // process events
   if (!_.isEmpty(_.get(app, 'config.events', []))) {
     _.forEach(app.config.events, (cmds, event) => {
-      app.events.on(event, 9999, async data => await require('./hooks/app-run-events')(app, lando, cmds, data, event));
+      app.events.on(event, 9999, async (data, answers) => await require('./hooks/app-run-events')(app, lando, cmds, data, event, answers));
     });
   }
 

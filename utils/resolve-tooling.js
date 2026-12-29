@@ -24,7 +24,10 @@ const replaceArrays = (recipeValue, landofileValue) => {
  */
 const resolveCommand = (recipeCommand, landofileCommand) => {
   if (_.isPlainObject(recipeCommand) && _.isPlainObject(landofileCommand)) {
-    return _.mergeWith({}, recipeCommand, landofileCommand, replaceArrays);
+    const command = _.mergeWith({}, recipeCommand, landofileCommand, replaceArrays);
+    // a cmd can also be a map of services to commands, and only the first one of a mixed map would run
+    if (!_.isNil(landofileCommand.cmd)) command.cmd = _.cloneDeep(landofileCommand.cmd);
+    return command;
   }
   return _.cloneDeep(landofileCommand);
 };

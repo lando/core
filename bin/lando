@@ -52,8 +52,11 @@ if (process.env.LANDO_DEBUG) {
 // }
 
 // and finally prefer --debug
+// @NOTE: --debug is a boolean flag so only an explicit "--debug=<scope>" sets the scope. without this
+// "lando --debug start" would enable the "start" namespace and print nothing at all
 if (argv.hasOption('--debug')) {
-  require('debug').enable(argv.getOption('--debug', {defaultValue: 'lando*'}));
+  const scope = process.argv.slice(2).find(arg => arg.startsWith('--debug='))?.slice('--debug='.length);
+  require('debug').enable(scope || 'lando*');
 }
 
 // debugger
@@ -72,7 +75,7 @@ debug('starting %o version %o runtime selector...', id, pjson.version);
 
 // allow envvars to override a few core things
 // @NOTE: we've kept these around for backwards compatibility, you probably shouldnt use them though
-const LOGLEVELCONSOLE = process.env.LANDO_CORE_LOGLEVELCONSOLE || debug.enabled ? 4 : undefined;
+const LOGLEVELCONSOLE = process.env.LANDO_CORE_LOGLEVELCONSOLE || (debug.enabled ? 4 : undefined);
 const ENVPREFIX = process.env.LANDO_CORE_ENVPREFIX;
 const USERCONFROOT = process.env.LANDO_CORE_USERCONFROOT;
 const RUNTIME = process.env.LANDO_CORE_RUNTIME;
@@ -193,8 +196,12 @@ try {
     // Bootstrap lando at the correct level
     lando.bootstrap(bsLevel).then(lando => {
       // If bootstrap level is APP then we need to get and init our app to generate the app task cache
-      if (bsLevel === 'APP') {
-        return lando.getApp().init({noEngine: true}).then(() => cli.run(getTasks(appConfig, cli.argv()), appConfig));
+      if (bsLevel === 'app') {
+        const app = lando.getApp();
+        return app.init({noEngine: true}).then(() => {
+          // there is no compose cache yet that could tell which services exec can run on
+          cli.run(getTasks({...appConfig, allServices: app.allServices}, cli.argv()), appConfig);
+        });
       // Otherwise run as yooz
       } else {
         return cli.run(getTasks(appConfig, cli.argv()), appConfig);
