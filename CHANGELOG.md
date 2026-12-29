@@ -1,5 +1,8 @@
 ## {{ UNRELEASED_VERSION }} - [{{ UNRELEASED_DATE }}]({{ UNRELEASED_LINK }})
 
+* Added `nativeSsh` to use the host SSH config and host key checking inside `api: 3` services
+* Fixed `keys: []` loading all SSH keys instead of none
+
 ## v3.27.0 - [December 19, 2026](https://github.com/lando/core/releases/tag/v3.27.0)
 
 * Added the Upsun plugin to default setup and bundled installations [#514](https://github.com/lando/core/pull/514)
