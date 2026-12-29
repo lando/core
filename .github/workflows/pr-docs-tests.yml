@@ -11,9 +11,9 @@ jobs:
     strategy:
       matrix:
         os:
-          - ubuntu-24.04
+          - ubuntu-26.04
         node-version:
-          - "20"
+          - "24"
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
@@ -46,9 +46,9 @@ jobs:
     strategy:
       matrix:
         os:
-          - ubuntu-24.04
+          - ubuntu-26.04
         node-version:
-          - "20"
+          - "24"
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
@@ -72,9 +72,9 @@ jobs:
           entrypoint: bin/lando
           filename: lando
           node-version: ${{ matrix.node-version }}
-          options: --options dns-result-order=ipv4first
+          options: --options dns-result-order=ipv4first,no-deprecation --no-bytecode --public-packages '*' --public
           upload: false
-          pkg: "@yao-pkg/pkg@5.16.1"
+          pkg: "@yao-pkg/pkg@6.19.0"
       - name: Install full deps
         run: npm clean-install --prefer-offline --frozen-lockfile
       - name: Setup lando ${{ steps.pkg-action.outputs.file }}

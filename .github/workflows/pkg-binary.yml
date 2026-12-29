@@ -19,8 +19,8 @@ on:
         required: false
         type: string
       node-version:
-        default: "20"
-        description: The node version to build for eg 16 | 18 | 20
+        default: "24"
+        description: The node version to build for eg 20 | 22 | 24
         required: true
         type: string
       os:
@@ -36,7 +36,7 @@ on:
 
 jobs:
   pkg-binary:
-    runs-on: ${{ inputs.arch == 'arm64' && 'macos-15' || 'ubuntu-24.04' }}
+    runs-on: ${{ inputs.arch == 'arm64' && 'macos-15' || 'ubuntu-26.04' }}
     env:
       TERM: xterm
     steps:
@@ -70,8 +70,8 @@ jobs:
           filename: ${{ inputs.filename }}
           node-version: ${{ inputs.node-version }}
           os: ${{ inputs.os }}
-          options: --options dns-result-order=ipv4first
-          pkg: "@yao-pkg/pkg@5.16.1"
+          options: --options dns-result-order=ipv4first,no-deprecation --no-bytecode --public-packages '*' --public
+          pkg: "@yao-pkg/pkg@6.19.0"
           upload-key: "packaged-${{ inputs.filename }}-${{ inputs.os }}-${{ inputs.arch }}-${{ github.sha }}"
       - name: Ensure version
         if: (inputs.os == 'linux' && runner.os == 'Linux') || (inputs.os == 'macos' && runner.os == 'macOS')

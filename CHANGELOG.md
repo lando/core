@@ -77,6 +77,10 @@
 * Improved `lando` to exit with an error for unknown commands
 * Improved crash reports to only be sent with explicit consent
 * Fixed builds that use SSH keys failing when `~/.ssh` contains agent sockets, as with OpenSSH 10.1 and newer
+* Updated the minimum Node.js version to 24
+* Updated the default Docker Compose version to 5.1.1 and the supported ranges of Docker Compose, Docker Desktop and Docker Engine
+* Updated `dockerode`, `inquirer`, `string-argv`, `winston` and `yargs`
+* Fixed secrets in lists and nested objects showing up in logs
 
 ## v3.27.0 - [December 19, 2026](https://github.com/lando/core/releases/tag/v3.27.0)
 

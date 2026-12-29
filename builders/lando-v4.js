@@ -608,7 +608,7 @@ module.exports = {
       // parse command
       const parseCommand = command => {
         if (!command) return [];
-        return typeof command === 'string' ? require('string-argv')(command) : command;
+        return typeof command === 'string' ? require('string-argv').parseArgsStringToArgv(command) : command;
       };
 
       // add command wrapper to image

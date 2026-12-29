@@ -15,9 +15,9 @@ jobs:
           - setup-linux
           - setup-linux-buildx
         node-version:
-          - "20"
+          - "24"
         os:
-          - ubuntu-24.04
+          - ubuntu-26.04
 
     steps:
       - name: Checkout code
@@ -43,9 +43,9 @@ jobs:
           entrypoint: bin/lando
           filename: lando
           node-version: ${{ matrix.node-version }}
-          options: --options dns-result-order=ipv4first
+          options: --options dns-result-order=ipv4first,no-deprecation --no-bytecode --public-packages '*' --public
           upload: false
-          pkg: "@yao-pkg/pkg@5.16.1"
+          pkg: "@yao-pkg/pkg@6.19.0"
       - name: Install full deps
         run: npm clean-install --prefer-offline --frozen-lockfile
       - name: Setup lando ${{ steps.pkg-action.outputs.file }}

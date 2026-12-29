@@ -52,9 +52,9 @@ jobs:
       id-token: write
     environment: signing
     runs-on: ${{
-      (contains(inputs.os, 'linux') || contains(inputs.file, 'linux')) && 'ubuntu-24.04' ||
-      (contains(inputs.os, 'macos') || contains(inputs.file, 'macos')) && 'macos-15' ||
-      (contains(inputs.os, 'win') || contains(inputs.file, 'win')) && 'windows-2022'}}
+      (contains(inputs.os, 'linux') || contains(inputs.file, 'linux')) && 'ubuntu-26.04' ||
+      (contains(inputs.os, 'macos') || contains(inputs.file, 'macos')) && 'macos-26' ||
+      (contains(inputs.os, 'win') || contains(inputs.file, 'win')) && 'windows-2025'}}
     env:
       TERM: xterm
     steps:
