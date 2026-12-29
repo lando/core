@@ -365,7 +365,7 @@ module.exports = {
       // if the proxy is on then set the package
       if (lando.config?.proxy === 'ON') {
         this.packages.proxy = {
-          volume: `${lando.config.proxyName}_proxy_config`,
+          configDir: lando.config.proxyConfigDir,
           domains: require('../packages/proxy/get-proxy-hostnames')(app?.config?.proxy?.[id] ?? []),
         };
       }
