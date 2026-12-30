@@ -24,8 +24,14 @@ const cliMock = {
 
 // This is the file we are testing
 describe('lando', () => {
+  let userConfRoot;
+
   beforeEach(() => {
-    fs.rmSync('/tmp/cache', {recursive: true, force: true});
+    userConfRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'lando-conf-'));
+  });
+
+  afterEach(() => {
+    fs.rmSync(userConfRoot, {recursive: true, force: true});
   });
 
   describe('#Lando', () => {
@@ -36,15 +42,15 @@ describe('lando', () => {
     });
 
     it('should use prexisting instance id if possible', () => {
-      fs.mkdirSync('/tmp/cache', {recursive: true});
-      fs.writeFileSync('/tmp/cache/id', '"24601"');
-      const lando = new Lando({userConfRoot: '/tmp'});
+      fs.mkdirSync(path.join(userConfRoot, 'cache'));
+      fs.writeFileSync(path.join(userConfRoot, 'cache', 'id'), '"24601"');
+      const lando = new Lando({userConfRoot});
       lando.config.id.should.equal('24601');
       lando.config.user.should.equal('24601');
     });
 
     it('should set and persitent cache an instance id if needed', () => {
-      const lando = new Lando({userConfRoot: os.tmpdir()});
+      const lando = new Lando({userConfRoot});
       const idPath = path.join(lando.config.userConfRoot, 'cache', 'id');
       fs.existsSync(idPath).should.be.true;
       lando.cache.get('id').should.equal(lando.config.id);

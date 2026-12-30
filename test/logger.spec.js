@@ -9,16 +9,14 @@ const _ = require('lodash');
 const chai = require('chai');
 const EventEmitter = require('events').EventEmitter;
 const fs = require('fs');
+const os = require('os');
+const path = require('path');
 const util = require('util');
 chai.should();
 
 const Log = require('./../lib/logger');
 
 describe('logger', () => {
-  beforeEach(() => {
-    fs.rmSync('/tmp/logz', {recursive: true, force: true});
-  });
-
   describe('#Log', () => {
     it('should return a Log instance with correct default options', () => {
       const log = new Log();
@@ -53,8 +51,9 @@ describe('logger', () => {
     });
 
     it('should create a log directory and file transports if logDir specified', () => {
-      const log = new Log({logDir: '/tmp/logz', logLevel: 'warn'});
-      fs.existsSync('/tmp/logz').should.be.true;
+      const logDir = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'lando-logs-')), 'logz');
+      const log = new Log({logDir, logLevel: 'warn'});
+      fs.existsSync(logDir).should.be.true;
       _.map(log.transports.slice(1), 'filename').should.deep.equal(['lando-error.log', 'lando.log']);
       _.forEach(log.transports.slice(1), transport => transport.should.have.property('level', 'warn'));
     });

@@ -11,13 +11,21 @@ const expect = chai.expect;
 const sinon = require('sinon');
 const fs = require('fs');
 const NodeCache = require('node-cache');
+const os = require('os');
+const path = require('path');
 chai.should();
 
 const Cache = require('./../lib/cache');
 
 describe('cache', () => {
+  let cacheDir;
+
   beforeEach(() => {
-    fs.rmSync('/tmp/cache', {recursive: true, force: true});
+    cacheDir = fs.mkdtempSync(path.join(os.tmpdir(), 'lando-cache-'));
+  });
+
+  afterEach(() => {
+    fs.rmSync(cacheDir, {recursive: true, force: true});
   });
 
   describe('#Cache', () => {
@@ -39,14 +47,15 @@ describe('cache', () => {
     });
 
     it('should return a cache instance with custom cachedir option', () => {
-      const cache = new Cache({cacheDir: '/tmp/cache'});
-      cache.should.have.property('cacheDir', '/tmp/cache');
+      const cache = new Cache({cacheDir});
+      cache.should.have.property('cacheDir', cacheDir);
     });
 
     it('should create the cache directory', () => {
-      const cache = new Cache({cacheDir: '/tmp/cache'});
-      cache.should.have.property('cacheDir', '/tmp/cache');
-      fs.existsSync('/tmp/cache').should.be.true;
+      const dir = path.join(cacheDir, 'new');
+      const cache = new Cache({cacheDir: dir});
+      cache.should.have.property('cacheDir', dir);
+      fs.existsSync(dir).should.be.true;
     });
   });
 
@@ -85,9 +94,9 @@ describe('cache', () => {
 
   describe('#set', () => {
     it('should set a cached key in memory', () => {
-      const cache = new Cache({cacheDir: '/tmp/cache'});
+      const cache = new Cache({cacheDir});
       cache.set('yyz', 'amazing');
-      fs.existsSync('/tmp/cache/yyz').should.be.false;
+      fs.existsSync(path.join(cacheDir, 'yyz')).should.be.false;
     });
 
     it('should log a failure when key cannot be cached in memory', () => {
@@ -114,9 +123,9 @@ describe('cache', () => {
     });
 
     it('should set a cached key in a file if persist is set', () => {
-      const cache = new Cache({cacheDir: '/tmp/cache'});
+      const cache = new Cache({cacheDir});
       cache.set('yyz', 'amazing', {persist: true});
-      fs.existsSync('/tmp/cache/yyz').should.be.true;
+      fs.existsSync(path.join(cacheDir, 'yyz')).should.be.true;
     });
 
     it('should throw an error for unsafe cache keys', () => {
@@ -147,7 +156,7 @@ describe('cache', () => {
     });
 
     it('should return a cached key from file if persists is set', () => {
-      const cache = new Cache({cacheDir: '/tmp/cache'});
+      const cache = new Cache({cacheDir});
       cache.set('yyz', 'amazing', {persist: true});
       cache.get('yyz').should.eql('amazing');
     });
@@ -171,17 +180,17 @@ describe('cache', () => {
     });
 
     it('should remove file for cached key if it was persistent', () => {
-      const cache = new Cache({cacheDir: '/tmp/cache/'});
+      const cache = new Cache({cacheDir});
       cache.set(
         'subdivisions',
         'Sprawling on the fringes of the city',
         {persist: true},
       );
 
-      fs.existsSync('/tmp/cache/subdivisions').should.be.true;
+      fs.existsSync(path.join(cacheDir, 'subdivisions')).should.be.true;
       cache.remove('subdivisions');
 
-      fs.existsSync('/tmp/cache/subdivisions').should.be.false;
+      fs.existsSync(path.join(cacheDir, 'subdivisions')).should.be.false;
     });
 
     it('should log a failure when key cannot be removed from memory', () => {
