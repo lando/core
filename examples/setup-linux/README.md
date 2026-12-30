@@ -25,7 +25,7 @@ docker version
 docker info
 
 # Should have installed Docker Compose
-find ~/.lando/bin -type f -name 'docker-compose-v2*' -exec {} version \;
+find ~/.lando/bin -type f -name 'docker-compose-v5*' -exec {} version \;
 
 # Should have created the Lando Development CA
 stat ~/.lando/certs/LandoCA.crt

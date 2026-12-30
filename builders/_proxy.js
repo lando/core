@@ -18,7 +18,7 @@ const getProxy = ({
   return {
     services: {
       proxy: {
-        image: 'traefik:2.11.31',
+        image: 'traefik:2.11.67',
         command: proxyCommand.join(' '),
         environment: {
           LANDO_APP_PROJECT: '_lando_',

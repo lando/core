@@ -59,13 +59,13 @@ describe('lando-run-setup', function() {
   });
 
   it('should find a docker that setup has just installed', async function() {
-    const {config} = await run({}, {dockerBin: false, orchestratorVersion: '5.1.1'});
+    const {config} = await run({}, {dockerBin: false, orchestratorVersion: '5.8.1'});
     expect(config.dockerBin).to.equal('/new/docker');
   });
 
   it('should keep the orchestratorBin of the user and look up any other', async function() {
     expect((await run({}, {orchestratorBin: process.execPath})).config.orchestratorBin).to.equal(process.execPath);
-    const looked = await run({}, {orchestratorBin: process.execPath, orchestratorVersion: '5.1.1'});
+    const looked = await run({}, {orchestratorBin: process.execPath, orchestratorVersion: '5.8.1'});
     expect(looked.config.orchestratorBin).to.equal('/compose');
   });
 });

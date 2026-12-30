@@ -8,20 +8,20 @@ const os = require('os');
 const getBuildEngineVersion = (platform = process.landoPlatform ?? process.platform) => {
   switch (platform) {
     case 'darwin':
-      return '4.85.0';
+      return '4.103.0';
     case 'linux':
-      return '29.6.2';
+      return '29.10.2';
     case 'win32':
-      return '4.85.0';
+      return '4.103.0';
     case 'wsl':
-      return '4.85.0';
+      return '4.103.0';
   }
 };
 
 // Default config
 const defaultConfig = options => ({
   orchestratorSeparator: '_',
-  orchestratorVersion: '5.1.1',
+  orchestratorVersion: '5.8.1',
   configSources: [],
   coreBase: path.resolve(__dirname, '..'),
   disablePlugins: [],
@@ -52,7 +52,7 @@ const defaultConfig = options => ({
   // @TODO: orchestrator works a bit differently because it predates lando.setup() we set it elsewhere
   setup: {
     buildEngine: getBuildEngineVersion(process.landoPlatform ?? process.platform),
-    buildx: '0.30.1',
+    buildx: '0.39.1',
     buildEngineAcceptLicense: !require('is-interactive')(),
     commonPlugins: {
       '@lando/acquia': 'latest',

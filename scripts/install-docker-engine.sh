@@ -3,7 +3,7 @@ set -eo pipefail
 
 DEBUG=0
 INSTALLER="get-docker.sh"
-VERSION="29.6.2"
+VERSION="29.10.2"
 OPTS=
 
 debug() {

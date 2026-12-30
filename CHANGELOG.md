@@ -78,7 +78,8 @@
 * Improved crash reports to only be sent with explicit consent
 * Fixed builds that use SSH keys failing when `~/.ssh` contains agent sockets, as with OpenSSH 10.1 and newer
 * Updated the minimum Node.js version to 24
-* Updated the default Docker Compose version to 5.1.1 and the supported ranges of Docker Compose, Docker Desktop and Docker Engine
+* Updated the default versions of Traefik to 2.11.67, Docker Compose to 5.8.1, buildx to 0.39.1, Docker Engine to 29.10.2 and Docker Desktop to 4.103.0
+* Updated the supported ranges of Docker Compose, Docker Desktop and Docker Engine
 * Updated `dockerode`, `inquirer`, `string-argv`, `winston` and `yargs`
 * Fixed secrets in lists and nested objects showing up in logs
 
