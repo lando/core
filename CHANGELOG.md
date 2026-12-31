@@ -82,6 +82,7 @@
 * Updated the supported ranges of Docker Compose, Docker Desktop and Docker Engine
 * Updated `dockerode`, `inquirer`, `string-argv`, `winston` and `yargs`
 * Fixed secrets in lists and nested objects showing up in logs
+* Fixed commands that start with `node` and run through a shell, like `lando exec web -- "node --version"`, running the Lando binary instead of `node`
 
 ## v3.27.0 - [December 19, 2026](https://github.com/lando/core/releases/tag/v3.27.0)
 
