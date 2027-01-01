@@ -86,6 +86,9 @@ if [ "$TYPE" = "tar archive" ]; then
     tar -xvJf "$DOWNLOADED_FILE" $OPTIONS
   elif [ "$EXTENSION" = "zip" ]; then
     unzip -o "$DOWNLOADED_FILE" -d /app
+  else
+    # tar finds the compression itself and fails on anything that is no archive
+    tar -xvf "$DOWNLOADED_FILE" $OPTIONS
   fi
 
   echo "Extracted $DOWNLOADED_FILE to /app"

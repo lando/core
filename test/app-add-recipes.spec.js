@@ -100,6 +100,15 @@ describe('app-add-recipes', () => {
     });
   });
 
+  it('should replace a recipe cmd with the landofile one like the warm path in utils/get-tasks', async () => {
+    configure({test: {cmd: ['phpcs', 'phpunit']}, lint: {cmd: ['phpcs', 'stan']}}, [], {test: {cmd: 'phpunit'}, lint: {cmd: ['eslint']}});
+    process.chdir(tmpdir);
+    await addRecipes(app, lando);
+
+    expect(app.config.tooling.test.cmd).to.equal('phpunit');
+    expect(app.config.tooling.lint.cmd).to.deep.equal(['eslint']);
+  });
+
   it('should resolve recipe tooling the same way as the warm path', async () => {
     const recipeTooling = {
       php: {

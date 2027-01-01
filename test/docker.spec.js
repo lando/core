@@ -235,6 +235,30 @@ describe('docker', () => {
       });
     });
 
+    it('should match the composified project name when filtering by app name', () => {
+      const listStub = sinon.stub(landerode, 'listContainers')
+      .usingPromise(Promise)
+      .resolves([
+        dummyContainer({Labels: {
+          'com.docker.compose.project': 'alderaanprime',
+          'com.docker.compose.service': 'Rescue Mission',
+          'com.docker.compose.container-number': 73,
+          'com.docker.compose.oneoff': 'no',
+          'io.lando.container': 'TRUE',
+          'io.lando.id': 'lando',
+          'io.lando.service-container': 'no',
+          'io.lando.src': '/tmp/.lando.yml',
+        }}),
+        dummyContainer(),
+      ]);
+
+      return landerode.list({app: 'alderaan-prime'})
+      .should.eventually.be.an('Array').with.a.lengthOf(1)
+      .then(() => {
+        listStub.restore();
+      });
+    });
+
     it('should throw an error on all other catches', () => {
       let container = dummyContainer();
       delete container.lando;

@@ -52,8 +52,11 @@ if (process.env.LANDO_DEBUG) {
 // }
 
 // and finally prefer --debug
+// @NOTE: --debug is a boolean flag so only an explicit "--debug=<scope>" sets the scope. without this
+// "lando --debug start" would enable the "start" namespace and print nothing at all
 if (argv.hasOption('--debug')) {
-  require('debug').enable(argv.getOption('--debug', {defaultValue: 'lando*'}));
+  const scope = process.argv.slice(2).find(arg => arg.startsWith('--debug='))?.slice('--debug='.length);
+  require('debug').enable(scope || 'lando*');
 }
 
 // debugger
@@ -72,7 +75,7 @@ debug('starting %o version %o runtime selector...', id, pjson.version);
 
 // allow envvars to override a few core things
 // @NOTE: we've kept these around for backwards compatibility, you probably shouldnt use them though
-const LOGLEVELCONSOLE = process.env.LANDO_CORE_LOGLEVELCONSOLE || debug.enabled ? 4 : undefined;
+const LOGLEVELCONSOLE = process.env.LANDO_CORE_LOGLEVELCONSOLE || (debug.enabled ? 4 : undefined);
 const ENVPREFIX = process.env.LANDO_CORE_ENVPREFIX;
 const USERCONFROOT = process.env.LANDO_CORE_USERCONFROOT;
 const RUNTIME = process.env.LANDO_CORE_RUNTIME;
@@ -143,6 +146,33 @@ try {
     if (fs.existsSync(process.landoAppCacheFile)) fs.unlinkSync(process.landoAppCacheFile);
   }
 
+  // host.lando.internal is baked into the generated compose files so if it has moved on us eg the wsl2 vm restarted or
+  // the windows network changed then running containers and what we have cached are stale
+  try {
+    const {extraHost, moved} = require(`${COREBASE}/utils/get-host-lando-internal`)({
+      cacheDir: path.join(config.userConfRoot, 'cache'),
+      ideLocation: config.xdebugIdeLocation,
+    });
+
+    if (moved) {
+      const Log = require(`${COREBASE}/lib/logger`);
+      const updated = require(`${COREBASE}/utils/update-host-lando-internal`)(extraHost, {log: new Log(cli.defaultConfig())});
+      debug('pointed host.lando.internal at %o in running containers %o', extraHost, updated);
+    }
+
+    const cached = fs.existsSync(process.landoAppCacheFile ?? '')
+      ? JSON.parse(fs.readFileSync(process.landoAppCacheFile, {encoding: 'utf-8'}))
+      : {};
+
+    if (typeof cached.hostLandoInternal === 'string' && cached.hostLandoInternal !== extraHost) {
+      debug('host.lando.internal moved from %o to %o, purging compose cache', cached.hostLandoInternal, extraHost);
+      fs.unlinkSync(process.landoAppCacheFile);
+      if (fs.existsSync(process.landoTaskCacheFile)) fs.unlinkSync(process.landoTaskCacheFile);
+    }
+  } catch (error) {
+    debug('could not check whether host.lando.internal is still valid %o', error.message);
+  }
+
   // determine bs level
   const bsLevel = !_.isEmpty(appConfig) && !fs.existsSync(process.landoAppCacheFile) ? 'APP' : 'TASKS';
 
@@ -166,8 +196,12 @@ try {
     // Bootstrap lando at the correct level
     lando.bootstrap(bsLevel).then(lando => {
       // If bootstrap level is APP then we need to get and init our app to generate the app task cache
-      if (bsLevel === 'APP') {
-        return lando.getApp().init({noEngine: true}).then(() => cli.run(getTasks(appConfig, cli.argv()), appConfig));
+      if (bsLevel === 'app') {
+        const app = lando.getApp();
+        return app.init({noEngine: true}).then(() => {
+          // there is no compose cache yet that could tell which services exec can run on
+          cli.run(getTasks({...appConfig, allServices: app.allServices}, cli.argv()), appConfig);
+        });
       // Otherwise run as yooz
       } else {
         return cli.run(getTasks(appConfig, cli.argv()), appConfig);

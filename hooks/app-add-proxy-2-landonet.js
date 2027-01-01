@@ -1,11 +1,10 @@
 'use strict';
 
 const _ = require('lodash');
+const path = require('path');
+const withLock = require('../utils/with-lock');
 
-module.exports = async (app, lando) => {
-  // If the proxy isnt on then just bail
-  if (lando.config.proxy !== 'ON') return;
-
+const aliasProxy = async (app, lando, retry = true) => {
   // Get the needed ids
   const bridgeNet = lando.engine.getNetwork(lando.config.networkBridge);
   const proxyContainer = lando.config.proxyContainer;
@@ -34,13 +33,24 @@ module.exports = async (app, lando) => {
       return bridgeNet.disconnect({Container: proxyContainer, Force: true})
         // Only throw non not connected errors
         .catch(error => {
-          if (!_.includes(error.message, 'is not connected to network')) throw error;
+          if (!/is not connected to (the )?network/.test(error.message)) throw error;
         })
         // Connect
-        .then(() => {
-          bridgeNet.connect({Container: proxyContainer, EndpointConfig: {Aliases: aliases}});
-          app.log.debug('aliased %j to the proxynet', aliases);
+        .then(() => bridgeNet.connect({Container: proxyContainer, EndpointConfig: {Aliases: aliases}}))
+        .then(() => app.log.debug('aliased %j to the proxynet', aliases))
+        // a parallel start of another app connected the proxy first, so redo it on top of its aliases
+        .catch(error => {
+          if (!retry || !_.includes(error.message, 'already exists')) throw error;
+          return aliasProxy(app, lando, false);
         });
     });
   });
+};
+
+module.exports = async (app, lando) => {
+  // If the proxy isnt on then just bail
+  if (lando.config.proxy !== 'ON') return;
+
+  // a parallel start of another app would not see the aliases while the proxy is disconnected
+  return withLock(path.join(lando.config.userConfRoot, 'cache', 'proxy-aliases.lock'), () => aliasProxy(app, lando));
 };

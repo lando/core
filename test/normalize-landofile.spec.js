@@ -18,6 +18,7 @@ const path = require('path');
 const normalizeLandofile = require('../utils/normalize-landofile');
 const getApp = require('../utils/get-app');
 const parseV4Services = require('../utils/parse-v4-services');
+const addV3Services = require('../hooks/app-add-v3-services');
 const Lando = require('..');
 
 describe('normalize-landofile', () => {
@@ -44,14 +45,14 @@ describe('normalize-landofile', () => {
       expected: {name: 'app'},
     },
     {
-      name: 'should drop null entries from services, proxy and events',
+      name: 'should drop null entries from proxy and events but keep empty services',
       input: {
         services: {appserver: {type: 'php'}, empty: null},
         proxy: {appserver: 'app.lndo.site', empty: null},
         events: {'post-start': [{cmd: 'echo ok'}], 'empty': null},
       },
       expected: {
-        services: {appserver: {type: 'php'}},
+        services: {appserver: {type: 'php'}, empty: {}},
         proxy: {appserver: 'app.lndo.site'},
         events: {'post-start': [{cmd: 'echo ok'}]},
       },
@@ -112,12 +113,36 @@ describe('normalize-landofile', () => {
       expect(result.services).to.deep.equal({appserver: {type: 'php'}});
     });
 
-    it('should drop an empty service entry so parse-v4-services does not throw', () => {
+    it('should keep an empty service entry without making it a v4 service', () => {
       const result = load({
         '.lando.yml': 'name: test\nservices:\n  appserver:\n',
       });
-      expect(result.services).to.not.have.property('appserver');
-      expect(parseV4Services(result.services)).to.deep.equal([]);
+      expect(result.services).to.deep.equal({appserver: {}});
+      expect(parseV4Services(result.services).filter(service => service.api === 4)).to.deep.equal([]);
+    });
+
+    it('should hand an empty service to lando when it is in the compose files', async () => {
+      const config = load({'.lando.yml': 'name: test\nservices:\n  database:\n  unknown:\n'});
+      const built = [];
+      const app = {
+        name: 'test',
+        config,
+        _config: {userConfRoot: tmpdir},
+        composeData: [{data: [{services: {database: {image: 'mysql'}}}]}],
+        info: [],
+        log: {verbose: () => {}, warn: () => {}},
+        add: service => built.push(service),
+      };
+      const factory = {
+        get: type => type ? class {
+          constructor(id, options) {
+            this.info = {service: id, type: options.type};
+          }
+        } : [{api: 3, name: 'lando-compose'}],
+      };
+      await addV3Services(app, {cache: {get: () => undefined}, config: {}, factory});
+      expect(app.info).to.deep.equal([{service: 'database', type: 'lando-compose'}]);
+      expect(built).to.have.length(1);
     });
 
     it('should keep empty tooling commands', () => {

@@ -40,6 +40,7 @@ module.exports = async (app, lando) => {
     .map(service => service.name)
     .value();
   app.log.debug('going to build v3 services if applicable', buildV3Services);
+  const partial = _.some(app.parsedV3Services, service => !_.includes(buildServices, service.name));
 
   // Make sure containers for this app exist; if they don't and we have build locks, we need to kill them
   // @NOTE: this is need to make sure containers rebuild on a lando rebuild, its also for general cleanliness
@@ -48,6 +49,8 @@ module.exports = async (app, lando) => {
       if (_.isEmpty(data)) {
         lando.cache.remove(app.preLockfile);
         lando.cache.remove(app.postLockfile);
+        app.meta.lastPreBuildHash = '';
+        app.meta.lastPostBuildHash = '';
         app.log.debug('removed v3 build locks');
       }
     });
@@ -56,10 +59,14 @@ module.exports = async (app, lando) => {
   // Queue up both legacy and new build steps
   app.events.on('pre-start', 100, () => {
     const preBuild = require('../utils/filter-v3-build-steps')(buildV3Services, app, preRootSteps, preBuildSteps, true);
-    return require('../utils/run-v3-build')(app, preBuild, app.preLockfile, app.configHash);
+    return require('../utils/run-v3-build')(app, preBuild, app.preLockfile, app.configHash, {
+      partial, locked: !_.isEmpty(app.meta.lastPreBuildHash),
+    });
   });
   app.events.on('post-start', 100, () => {
     const postBuild = require('../utils/filter-v3-build-steps')(buildV3Services, app, postRootSteps, postBuildSteps);
-    return require('../utils/run-v3-build')(app, postBuild, app.postLockfile, app.configHash);
+    return require('../utils/run-v3-build')(app, postBuild, app.postLockfile, app.configHash, {
+      partial, locked: !_.isEmpty(app.meta.lastPostBuildHash),
+    });
   });
 };

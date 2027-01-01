@@ -14,10 +14,9 @@ module.exports = (options = {}, popts = {}) => {
 
   // otherwise loop through the scopes and set them correctly
   } else {
-    for (const scope of options.scope) {
+    for (const scope of options.scope ?? []) {
       // get key and value
-      const key = scope.split('=')[0];
-      const value = scope.split('=')[1];
+      const [key, ...value] = scope.split('=');
 
       // get org scope amd strip @ so we can handle both @ and non-@ scopes downstream
       const org = key.split(':')[0].replace('@', '');
@@ -25,20 +24,19 @@ module.exports = (options = {}, popts = {}) => {
       const skey = key.split(':')[1] || 'registry';
 
       // set
-      popts[`@${org}:${skey}`] = value;
+      popts[`@${org}:${skey}`] = value.join('=');
     }
   }
 
   // if we only have one auth and its not scoped then set forceAuth with assumed token
-  if (options.auth && options.auth.length === 1 && options.auth[0].split('=').length === 1) {
+  if (options.auth && options.auth.length === 1 && !options.auth[0].replace(/=+$/, '').includes('=')) {
     popts.forceAuth = {'_authToken': options.auth[0]};
 
   // otherwise loops through the auths and set them correctly
   } else {
-    for (const auth of options.auth) {
-      // get key and value and key parts
-      let key = auth.split('=')[0];
-      const value = auth.split('=')[1];
+    for (const auth of options.auth ?? []) {
+      // get key and value and key parts, base64 tokens can end in =
+      let [key, ...value] = auth.split('=');
 
       // start by trying to translate org scopes into registry urls
       if (popts[`@${key.split(':')[0].replace('@', '')}:registry`]) {
@@ -51,7 +49,7 @@ module.exports = (options = {}, popts = {}) => {
       // then parse key into nerfdart component pieces and fill defaults if needed
       const {registry, method} = parseND(key);
       // and set
-      popts[`${registry}:${method}`] = value;
+      popts[`${registry}:${method}`] = value.join('=');
     }
   }
 

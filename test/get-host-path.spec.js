@@ -23,4 +23,9 @@ describe('get-host-path', () => {
     const hostPath = getHostPath('C:\\thing:/stuff');
     expect(hostPath).to.equal('C:\\thing');
   });
+  it('should not count the target as host path when there is a mode', () => {
+    expect(getHostPath('./thing:/stuff:ro')).to.equal('./thing');
+    expect(getHostPath('C:\\thing:/stuff:ro')).to.equal('C:\\thing');
+    expect(getHostPath('${DIR:-./thing}:/stuff')).to.equal('${DIR:-./thing}');
+  });
 });

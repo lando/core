@@ -21,7 +21,7 @@ There is also a [known issue](https://docs.lando.dev/help/dns-rebind.html) calle
 
 ## Automatic Port Assignment
 
-By default, Lando will attempt to bind the proxy to your host machine's port `80` and `443`. If it cannot bind to these addresses, which is usually the case if something else like a local `apache` service is running, it will fallback to other commonly used ports such as `8888` and `444`. The default and fallback ports Lando uses are all [configurable](#configuration).
+By default, Lando will attempt to bind the proxy to your host machine's port `80` and `443`. If it cannot bind to these addresses, which is usually the case if something else like a local `apache` service is running, it will fallback to other commonly used ports such as `8888` and `444`. The default and fallback ports Lando uses are all [configurable](#configuration). When it falls back, `lando start` warns you and names the process that holds the port where it can, on WSL2 this includes Windows processes such as HTTP.sys.
 
 ::: warning Will bind to 127.0.0.1 by default
 For security reasons, Lando will force bind your ports to `127.0.0.1` unless you have either explicitly set the Lando [global config](../config/global.md) option `bindAddress` to something else **OR** you have overridden a service and set the bind.
@@ -238,7 +238,7 @@ proxyDefaultKey: '/certs/cert.key'
 # configuration
 proxyCommand:
   - "/entrypoint.sh"
-  - "--log.level=DEBUG"
+  - "--log.level=ERROR"
   - "--api.insecure=true"
   - "--api.dashboard=false"
   - "--providers.docker=true"

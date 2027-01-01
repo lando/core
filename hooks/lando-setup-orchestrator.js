@@ -53,6 +53,9 @@ module.exports = async (lando, options) => {
   // @NOTE: this is mostly for internal stuff
   if (orchestrator === false) return;
 
+  // a custom orchestratorBin has no version, there is nothing to download then
+  if (!orchestrator && orchestratorBin) return;
+
   const dest = getComposeDownloadDest(path.join(userConfRoot, 'bin'), orchestrator);
   const url = getComposeDownloadUrl(orchestrator);
 
