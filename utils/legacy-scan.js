@@ -4,7 +4,7 @@ const _ = require('lodash');
 const Log = require('./../lib/logger');
 const Promise = require('./../lib/promise');
 
-const axios = require('../utils/get-axios')({maxRedirect: 0}, {}, {rejectUnauthorized: false});
+const axios = require('../utils/get-axios')({}, {}, {rejectUnauthorized: false});
 
 // We make this module into a function so we can pass in a logger
 module.exports = (log = new Log()) => {
@@ -28,6 +28,7 @@ module.exports = (log = new Log()) => {
    * @param {Object} [opts] Options to configure the scan.
    * @param {Integer} [opts.max=7] The amount of times to retry accessing each URL.
    * @param {Array} [opts.waitCode=[400, 502, 404]] The HTTP codes to prompt a retry.
+   * @param {boolean} [opts.portsOnly=false] Only check if something uses the port, without following redirects.
    * @return {Array} An array of objects of the form {url: url, status: true|false}
    * @example
    * // Scan URLs and print results
@@ -36,7 +37,7 @@ module.exports = (log = new Log()) => {
    *   console.log(results);
    * });
    */
-  const scanUrls = (urls, {max = 7, waitCodes = [400, 502, 404]} = {}) => {
+  const scanUrls = (urls, {max = 7, waitCodes = [400, 502, 404], portsOnly = false} = {}) => {
     log.verbose('about to scan urls');
     log.debug('scanning data', {urls, max, waitCodes});
 
@@ -47,7 +48,7 @@ module.exports = (log = new Log()) => {
       // If URL contains a wildcard then immediately set fulfill with yellow status
       if (_.includes(url, '*')) return Promise.resolve(setOK(url));
       // Send REST request.
-      return axios.get(url)
+      return axios.get(url, portsOnly ? {maxRedirects: 0, timeout: 10000} : {})
       // Return good responses
       .then(response => {
         log.debug('scan response %s received', url, {
@@ -71,6 +72,12 @@ module.exports = (log = new Log()) => {
         if (error.code === 'ENOTFOUND') {
           log.debug('ENOTFOUND for %s, setting to bad', url);
           return Promise.resolve(setBad(url));
+        }
+
+        // a free port refuses the connection at once, so something is using this one
+        if (portsOnly && error.code === 'ECONNABORTED') {
+          log.debug('Timeout for %s, setting to ok', url);
+          return Promise.resolve(setOK(url));
         }
 
         if (!error.response) {

@@ -12,12 +12,12 @@ shift
 
 # create a temporary file with a unique name in /tmp
 SCRIPT=$(mktemp /tmp/lando.exec-multiliner.sh.XXXXXX || mktemp)
+trap 'rm -f "$SCRIPT"' EXIT
 
 # decode the Base64 script and write it to the temporary file
 echo "$ENCODED_SCRIPT_CONTENTS" | base64 -d > "$SCRIPT"
 if [ $? -ne 0 ]; then
   echo "Error: Failed to decode the script."
-  rm -f "$SCRIPT"
   exit 1
 fi
 

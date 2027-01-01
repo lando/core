@@ -43,6 +43,8 @@ module.exports = {
           mounter: {
             command: 'tail -f /dev/null',
             image: 'devwithlando/util:4',
+            // tail ignores the stop signal as pid 1
+            init: true,
             environment: {
               LANDO_HOST_UID: uid,
               LANDO_HOST_GID: gid,

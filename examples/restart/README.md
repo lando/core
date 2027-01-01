@@ -25,6 +25,9 @@ Run the following commands to verify things work as expected
 lando stop
 docker ps --filter label=com.docker.compose.project=landorestart -q | wc -l | grep 0
 
+# Should stop nginx with its own stop signal instead of killing it after the timeout
+docker inspect landorestart_web2_1 --format '{{.State.ExitCode}}' | grep -x 0
+
 # Should stop ALL running lando containers
 lando start
 docker ps --filter label=io.lando.container=TRUE -q | wc -l | grep 4

@@ -3,6 +3,7 @@ set -e
 
 # Get the lando logger
 . /helpers/log.sh
+. /helpers/sql-env.sh
 
 # Set the module
 LANDO_MODULE="sqlexport"
@@ -13,15 +14,16 @@ SERVICE=$LANDO_SERVICE_NAME
 STDOUT=false
 
 # Get type-specific config
-if [[ ${POSTGRES_DB} != '' ]]; then
-  DATABASE=${POSTGRES_DB:-database}
+if [ "$SQL_POSTGRES" = "true" ]; then
+  DATABASE=${POSTGRES_DB:-${POSTGRES_USER:-postgres}}
   PORT=${LANDO_DB_EXPORT_PORT:-5432}
-  USER=${LANDO_DB_EXPORT_USER:-postgres}
+  USER=${LANDO_DB_EXPORT_USER:-${POSTGRES_USER:-postgres}}
 else
-  DATABASE=${MYSQL_DATABASE:-database}
+  DATABASE=${MYSQL_DATABASE:-${MARIADB_DATABASE:-database}}
   PORT=${LANDO_DB_EXPORT_PORT:-3306}
   USER=${LANDO_DB_EXPORT_USER:-root}
 fi
+sql_env_passwords "$USER"
 
 # Set the default filename
 FILE=${DATABASE}.`date +"%Y-%m-%d-%s"`.sql
@@ -62,12 +64,12 @@ while (( "$#" )); do
 done
 
 # Get type-specific dump command
-if [[ ${POSTGRES_DB} != '' ]]; then
+if [ "$SQL_POSTGRES" = "true" ]; then
   DUMPER="pg_dump postgresql://$USER@localhost:$PORT/$DATABASE"
 elif [[ ${MARIADB_DATABASE} != '' && -x $(command -v mariadb-dump) ]]; then
   DUMPER="mariadb-dump --opt --user=${USER} --host=${HOST} --port=${PORT} ${LANDO_EXTRA_DB_EXPORT_ARGS} ${DATABASE}"
 else
-  DUMPER="mysqldump --opt --user=${USER} --host=${HOST} --port=${PORT} ${LANDO_EXTRA_DB_EXPORT_ARGS} ${DATABASE}"
+  DUMPER="$SQL_MYSQL_DUMP --opt --user=${USER} --host=${HOST} --port=${PORT} ${LANDO_EXTRA_DB_EXPORT_ARGS} ${DATABASE}"
 fi
 
 # Do the dump to stdout
@@ -77,13 +79,14 @@ else
   # Inform the user of things
   echo "Preparing to export $FILE from database '$DATABASE' on service '$SERVICE' as user $USER..."
 
-  # Clean up last dump before we dump again
-  unalias rm 2> /dev/null || true
-  rm -f ${FILE} 2> /dev/null
-  $DUMPER > ${FILE} || { rm -f ${FILE}; lando_red "Failed to create file: ${FILE}"; exit 1; }
+  # the dump gets gzipped, so a name that already ends in .gz would end up as .gz.gz
+  FILE="${FILE%.gz}"
 
-  # Gzip the mysql database dump file
-  gzip $FILE
+  # dump into a temp file so a failed dump keeps the last export and no other file gets touched
+  unalias rm 2> /dev/null || true
+  set -o pipefail
+  $DUMPER | gzip -c > "${FILE}.gz.tmp" || { rm -f "${FILE}.gz.tmp"; lando_red "Failed to create file: ${FILE}.gz"; exit 1; }
+  mv -f "${FILE}.gz.tmp" "${FILE}.gz"
   # Reset perms on linux
   if [ "$LANDO_HOST_OS" = "linux" ] && [ $(id -u) = 0 ]; then
     chown $LANDO_HOST_UID:$LANDO_HOST_GID "${FILE}.gz"

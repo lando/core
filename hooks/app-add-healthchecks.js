@@ -26,6 +26,8 @@ module.exports = async app => {
         cstdio: 'pipe',
         silent: true,
         noTTY: true,
+        // leaves a container it had to start running, stopping it after a failed try would start over every time
+        prestart: true,
         services: [service],
       },
     })
@@ -80,6 +82,8 @@ module.exports = async app => {
   const healthchecks = _([...newV3Healthchecks, ...newV4Healthchecks, ...legacyHealthchecks])
     .groupBy('container')
     .map(checks => checks[0])
+    // a partial rebuild does not start the other services
+    .filter(check => _.includes(_.get(app, 'opts.services', [check.service]), check.service))
     .filter(check => !require('../utils/is-disabled')(check.command))
     .filter(check => {
       const info = app.info.find(data => data.service === check.service);

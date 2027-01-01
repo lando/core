@@ -4,7 +4,8 @@ const _ = require('lodash');
 
 module.exports = async (app, lando) => {
   // scope app.nonRoot to v3 services only since this is not a workaround that v4 needs
-  app.nonRoot = _.get(app, 'nonRoot', []).filter(service => app.servicesList.includes(service));
+  app.nonRoot = _.get(app, 'nonRoot', []).filter(service => app.servicesList.includes(service))
+    .filter(service => _.includes(_.get(app, 'opts.services', [service]), service));
 
   // perm sweep non root if needed
   if (!_.isEmpty(app.nonRoot)) {
