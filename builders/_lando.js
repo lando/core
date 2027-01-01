@@ -53,6 +53,8 @@ module.exports = {
         supportedIgnore = false,
         root = '',
         // webroot = '/app',
+        _app = null,
+        appMount = '/app',
       } = {},
       ...sources
     ) {
@@ -98,6 +100,10 @@ module.exports = {
       const environment = {
         LANDO_SERVICE_NAME: name,
         LANDO_SERVICE_TYPE: type,
+        LANDO_WEBROOT_USER: meUser,
+        LANDO_WEBROOT_GROUP: meUser,
+        LANDO_MOUNT: appMount,
+        LANDO_SERVICE_API: 3,
       };
 
       // Handle labels
@@ -195,7 +201,7 @@ module.exports = {
         services: _.set({}, name, {
           entrypoint,
           environment,
-          extra_hosts: ['host.lando.internal:host-gateway'],
+          extra_hosts: require('../utils/get-host-lando-internal-hosts')({config: _.get(_app, '_config', {}), log: _app?.log}),
           labels,
           logging,
           ports,
