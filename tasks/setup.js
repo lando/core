@@ -3,6 +3,7 @@
 const groupBy = require('lodash/groupBy');
 const merge = require('lodash/merge');
 const sortBy = require('lodash/sortBy');
+const valid = require('semver/functions/valid');
 
 const {color, figures} = require('listr2');
 
@@ -158,8 +159,12 @@ module.exports = lando => {
 
       // start by looping through option.plugin and object merging
       // this should allow us to skip plugin-resolution because its just going to always use the "last" version
+      const Plugin = require('../components/plugin');
+      Plugin.config = require('../utils/get-plugin-config')(lando.config.pluginConfigFile, lando.config.pluginConfig);
       for (const plugin of options.plugin) {
-        const {name, peg} = parsePkgName(plugin);
+        const {name: parsedName, peg} = parsePkgName(plugin);
+        // a git, url or path plugin only has its name in its package.json
+        const name = parsedName ?? (await Plugin.info(plugin)).name;
         options.plugins[name] = peg === '*' ? 'latest' : peg;
       }
 
@@ -252,6 +257,16 @@ module.exports = lando => {
 
       // run setup
       const sresults = await lando.setup(options);
+
+      // the runtime only looks for the version in the config
+      const {orchestrator} = options;
+      if (sresults.errors.length === 0 && valid(orchestrator) && lando.config.orchestratorVersion
+        && orchestrator !== lando.config.orchestratorVersion) {
+        lando.cli.updateUserConfig({orchestratorVersion: orchestrator});
+      } else if (sresults.errors.length === 0 && valid(orchestrator) && !lando.config.orchestratorVersion) {
+        lando.log.warn('Lando keeps using %s, remove orchestratorBin from your config to use docker-compose %s',
+          lando.config.orchestratorBin, orchestrator);
+      }
 
       // combine all our results
       const results = presults.results.concat(sresults.results);

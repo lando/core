@@ -28,15 +28,20 @@ module.exports = async lando => {
       // if not yes then show full setup banner?
       if (showHeader && lando.cli) console.error(lando.cli.makeArt('runningSetup'));
       // run setup
-      await lando.setup(sopts);
+      const {errors} = await lando.setup(sopts);
       // reload plugins
       await lando.reloadPlugins();
       // reload needed config
-      const {orchestratorBin, orchestratorVersion, dockerBin, engineConfig} = require('../utils/build-config')();
+      // @NOTE: a version means that lando looked up the compose binary itself, and setup may have installed a better one
+      const {orchestratorBin, orchestratorVersion, dockerBin, engineConfig} = require('../utils/build-config')({
+        ...lando.config,
+        dockerBin: lando.config.dockerBin || require('../utils/get-docker-x')(),
+        orchestratorBin: lando.config.orchestratorVersion ? undefined : lando.config.orchestratorBin,
+      });
       // reset needed config
       lando.config = {...lando.config, orchestratorBin, orchestratorVersion, dockerBin, engineConfig};
-      // we need to explicitly reset this for some reason
-      lando.config.orchestratorBin = require('../utils/get-compose-x')(lando.config);
+      // discover it unless the user has set one
+      lando.config.orchestratorBin ??= require('../utils/get-compose-x')(lando.config);
 
       // reload engine
       lando.engine = require('../utils/setup-engine')(
@@ -47,6 +52,10 @@ module.exports = async lando => {
         lando.shell,
         lando.config.instance,
       );
+
+      // without docker or compose nothing works, but a missing CA or buildx must not stop everything
+      if (errors.length > 0 && (!lando.engine.dockerInstalled || !lando.engine.composeInstalled)) throw errors[0];
+      for (const error of errors) lando.log.warn('A setup task failed, run lando setup to fix it: %s', error.message);
 
       // @TODO: rerun task?
     } catch (error) {
