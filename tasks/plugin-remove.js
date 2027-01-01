@@ -32,15 +32,15 @@ module.exports = lando => {
         includeReplaced: true,
       }));
 
-      const localAliases = installed
-        .filter(plugin => plugin.type === 'local' || plugin.localAlias)
-        .map(plugin => plugin.name);
+      const isLocal = plugin => plugin.type === 'local' || plugin.localAlias;
+      const localAliases = installed.filter(isLocal).map(plugin => plugin.name);
       const canonicalNames = ['@lando/platformsh', '@lando/upsun', ...installed.map(plugin => plugin.packageName)];
 
       // prep listr things
       const tasks = plugins
         .map(name => {
-          const plugin = installed.find(plugin => plugin.packageName === name)
+          // a plugin that a config points at by path is a checkout of the user, only its explicit alias removes it
+          const plugin = installed.find(plugin => plugin.packageName === name && !isLocal(plugin))
             || installed.find(plugin => plugin.dir && plugin.name === name && (!name.startsWith('@')
               || (localAliases.includes(name) && !canonicalNames.includes(name))));
           return [plugin, name];

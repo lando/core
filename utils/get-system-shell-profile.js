@@ -1,5 +1,7 @@
 'use strict';
 
+const fs = require('fs');
+
 module.exports = (shell = require('./get-user-shell')()) => {
   if (!shell) {
     console.error('Could not detect shell!');
@@ -23,7 +25,7 @@ module.exports = (shell = require('./get-user-shell')()) => {
       return require('./get-pwsh-profile')();
     case 'zsh':
     case 'zsh.exe':
-      return ['/etc/zsh/zshrc', '/etc/zshrc'];
+      return ['/etc/zsh/zshrc', '/etc/zshrc'].find(file => fs.existsSync(file)) ?? '/etc/zshrc';
     default:
       return '/etc/profile';
   }

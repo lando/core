@@ -131,6 +131,8 @@ class DC2Renderer extends LandoRenderer {
     // hack output to emulate DC style stuff
     output.flatMap((line, index) => {
       const task = tasks.filter(task => task.enabled)[index];
+      // a narrow terminal wraps a title into more lines than there are tasks
+      if (!task) return;
       const vibe = this.options.states[task.state] ?? this.options.states['STARTED'];
 
       task.spacer = this.getSpacer(task?.message?.error ?? task.title ?? task.initialTitle, this.getMax(tasks));

@@ -3,6 +3,7 @@
 const _ = require('lodash');
 const path = require('path');
 const Yaml = require('./../lib/yaml');
+
 const yaml = new Yaml();
 
 module.exports = (data, dir) => _(_.flatten([data]))

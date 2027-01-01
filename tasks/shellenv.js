@@ -6,10 +6,9 @@ const {color} = require('listr2');
 module.exports = lando => {
   return {
     command: 'shellenv',
-    usage: '$0 shellenv [--check] [--shell <shell>]',
+    usage: '$0 shellenv [--check]',
     examples: [
       '$0 shellenv --check',
-      '$0 shellenv --shell bash',
     ],
     level: 'tasks',
     options: {

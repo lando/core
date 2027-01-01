@@ -8,7 +8,7 @@ const remove = require('./remove');
 const {EventEmitter} = require('events');
 const {nanoid} = require('nanoid');
 
-const axios = require('../utils/get-axios')({}, {}, {rejectUnauthorized: false});
+const axios = require('../utils/get-axios')();
 
 // helper to get a platform spec tmpfile
 const tmpfile = () => {
@@ -30,7 +30,7 @@ module.exports = (url, {
   };
 
   // get the stream and start writing
-  axios({url, responseType: 'stream', onDownloadProgress}).then(response => new Promise((resolve, reject) => {
+  axios({url, responseType: 'stream', onDownloadProgress}).then(response => {
     // emit response and add the data stream to the event emitter
     download.emit('response', response);
     // set some props for later
@@ -38,17 +38,12 @@ module.exports = (url, {
     download.status = response.status;
     download.statusText = response.statusText;
 
-    // get a temporary destination test file and writer
+    // get a temporary destination test file and write dat data
     download.testfile = tmpfile();
-    const writer = fs.createWriteStream(download.testfile);
-    // and write dat data
-    response.data.pipe(writer);
-    // resolve promise
-    writer.on('error', error => reject(error));
-    writer.on('close', () => resolve());
-    // debug
     debug('downloading %o %o with code %o', url, response.statusText, response.status);
-  }))
+    // pipeline also fails when the connection drops, pipe() would wait forever
+    return require('stream/promises').pipeline(response.data, fs.createWriteStream(download.testfile));
+  })
 
   // an error has occured
   .catch(error => {
@@ -63,37 +58,54 @@ module.exports = (url, {
 
   // trust but verify
   .finally(async () => {
-    // if the file exists then try to finish up
-    if (fs.existsSync(download.testfile)) {
-      require('./make-executable')([path.basename(download.testfile)], path.dirname(download.testfile));
-      // run the test if we have one
-      download.test = test ? require('./spawn-sync-stringer')(download.testfile, test) : false;
-      const {pid, status, stderr, stdout} = download.test;
+    // a failed download can leave a truncated file behind that must not replace a working one
+    if (download.error) {
+      if (fs.existsSync(download.testfile)) remove(download.testfile);
+      return;
+    }
+    try {
+      // if the file exists then try to finish up
+      if (fs.existsSync(download.testfile)) {
+        require('./make-executable')([path.basename(download.testfile)], path.dirname(download.testfile));
+        // run the test if we have one
+        download.test = test ? require('./spawn-sync-stringer')(download.testfile, test) : false;
+        const {pid, status, stderr, stdout} = download.test;
 
-      // if we have a test and it succeeded just let the people know
-      if (download.test !== false && download.test.status === 0) {
-        debug('%o download test %o passed with %o', url, test.join(' '), stdout);
+        // if we have a test and it succeeded just let the people know
+        if (download.test !== false && download.test.status === 0) {
+          debug('%o download test %o passed with %o', url, test.join(' '), stdout);
+        }
+
+        // if we have a test and it failed then yet another error
+        if (download.test !== false && download.test.status !== 0) {
+          const error = new Error(`${url} download test ${test.join(' ')} failed with code ${status} and ${stderr}`);
+          error.pid = pid;
+          error.stdout = stdout;
+          error.status = status;
+          debug(error.message);
+          download.emit('error', error);
+
+        // otherwise we assume all is well and we emit success!
+        } else {
+          // a full disk must not cost the working file, so only replace it with a complete one
+          const tmpdest = `${dest}.${process.pid}.tmp`;
+          fs.mkdirSync(path.dirname(dest), {recursive: true});
+          try {
+            fs.copyFileSync(download.testfile, tmpdest);
+            fs.renameSync(tmpdest, dest);
+          } finally {
+            fs.rmSync(tmpdest, {force: true});
+          }
+          debug('downloaded %o to %o', url, dest);
+          const data = {dest, url, test: download.test, status: download.status, text: download.statusText};
+          download.emit('success', data);
+          download.emit('done', data);
+        }
       }
-
-      // if we have a test and it failed then yet another error
-      if (download.test !== false && download.test.status !== 0) {
-        const error = new Error(`${url} download test ${test.join(' ')} failed with code ${status} and ${stderr}`);
-        error.pid = pid;
-        error.stdout = stdout;
-        error.status = status;
-        debug(error.message);
-        download.emit('error', error);
-
-      // otherwise we assume all is well and we emit success!
-      } else {
-        if (fs.existsSync(dest)) remove(dest);
-        fs.mkdirSync(path.dirname(dest), {recursive: true});
-        fs.copyFileSync(download.testfile, dest);
-        debug('downloaded %o to %o', url, dest);
-        const data = {dest, url, test: download.test, status: download.status, text: download.statusText};
-        download.emit('success', data);
-        download.emit('done', data);
-      }
+    } catch (error) {
+      download.emit('error', error);
+    } finally {
+      if (fs.existsSync(download.testfile)) remove(download.testfile);
     }
   });
 

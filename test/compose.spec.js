@@ -1,205 +1,121 @@
-/*
- * Tests for compose.
- * @file compose.spec.js
- */
-
 'use strict';
 
-// Setup chai.
 const chai = require('chai');
 const expect = chai.expect;
-chai.should();
 
 const compose = require('./../lib/compose');
 
-const myOpts = {
-  'id': 'appname_service_1',
-  'pull': true,
-  'services': {
-    'appserver': {},
-  },
-  'app': {
-    'services': 'someappthathasnohopeofexisting',
-  },
-  'build': {},
-  'cmd': [
-    'drush',
-    'b',
-  ],
-  'entrypoint': [],
-  'pre': 'drush',
-  'environment': 'dev',
-  'rm': true,
-  'noDeps': true,
-  'timestamps': true,
-  'follow': true,
-  'nocache': true,
+const files = ['a.yml', 'b.yml'];
+const prefix = ['--project-name', 'my_project', '--file', 'a.yml', '--file', 'b.yml'];
+
+// the options each command needs to do its actual job
+const commands = {
+  build: {local: ['web']},
+  config: {},
+  getId: {},
+  kill: {},
+  logs: {},
+  pull: {pullable: ['web']},
+  remove: {},
+  run: {cmd: ['env']},
+  start: {},
+  stop: {},
 };
 
 describe('compose', () => {
-  // These are some general things we want to check
-  // @geoff/dustin i'd recommend looping through all the exports functions and checking the same conditions
-  // then we can check only a few easy things for each command
-  // it's possible this will allow us to remove a lot of the current tests
-  it('should include a --project for every command');
-  it('should include potentially more than one --file for every command');
-  it('should include potentially more than one -e for every command when opts.environment is set');
-  it('should include a --user for every command when opts.user is set');
-  it('should include a string escaped --entrypoint for every command when opts.entrypoint is set');
-  it('should include services as arguments when opts.services is set for every command');
-  // @note: its possible that it is ok for the below to work on all commands because we don't ever set it except on run
-  it('should include a command as an argument when opts.cmd is set for the run command');
-  it('should return an object with array cmd and object opts');
+  const getArgv = compose.getArgv;
+  before(() => compose.getArgv = () => ({}));
+  after(() => compose.getArgv = getArgv);
 
-  describe('#build', () => {
-    it('should return the correct default options when not specified');
-    it('#build should return an object.', () => {
-      const buildResult = compose.build(
-        ['string1', 'string2'],
-        'my_project',
-        myOpts,
-      );
-      expect(buildResult).to.be.an('object');
-    });
+  // everything after the project and the files
+  const args = (command, opts = {}) => {
+    const {cmd} = compose[command](files, 'my_project', {...commands[command], ...opts});
+    const start = command === 'config' ? 2 : 0;
+    expect(cmd.slice(start, start + prefix.length)).to.deep.equal(prefix);
+    return cmd.slice(start + prefix.length);
+  };
 
-    it('#build should throw and error if project string is not defined.', () => {
-      expect(() => {
-        compose.build(
-          ['string test'],
-          null,
-          myOpts,
-        );
-      }).to.throw(Error);
+  for (const command of Object.keys(commands)) {
+    describe(`#${command}`, () => {
+      it('should throw without a project', () => {
+        expect(() => compose[command](files, null, {...commands[command]})).to.throw('project name');
+      });
+
+      it('should pass the env files', () => {
+        expect(args(command, {envFiles: ['.env', '.env.local']}).slice(0, 4))
+          .to.deep.equal(['--env-file', '.env', '--env-file', '.env.local']);
+      });
+
+      it('should spawn the command', () => {
+        expect(compose[command](files, 'my_project', {...commands[command]}).opts.mode).to.equal('spawn');
+      });
     });
+  }
+
+  it('should use the defaults of every command', () => {
+    expect(args('build')).to.deep.equal(['build', 'web']);
+    expect(args('config')).to.deep.equal(['config']);
+    expect(args('getId')).to.deep.equal(['ps', '--quiet']);
+    expect(args('kill')).to.deep.equal(['kill']);
+    expect(args('logs')).to.deep.equal(['logs']);
+    expect(args('pull')).to.deep.equal(['pull', '--ignore-buildable', 'web']);
+    expect(args('start')).to.deep.equal(['up', '--detach', '--no-recreate', '--remove-orphans']);
+    expect(args('stop')).to.deep.equal(['stop']);
   });
 
-  describe('#getId', () => {
-    it('should return the correct default options when not specified');
-    it('#getId should return an object.', () => {
-      const getIdResult = compose.getId(
-        ['string1', 'string2'],
-        'my_project',
-        myOpts,
-      );
-      expect(getIdResult).to.be.an('object');
-    });
+  it('should pass the services last', () => {
+    for (const command of ['getId', 'kill', 'logs', 'remove', 'start', 'stop']) {
+      expect(args(command, {services: ['web', 'db']}).slice(-2)).to.deep.equal(['web', 'db']);
+    }
   });
 
-  describe('#logs', () => {
-    it('should return the correct default options when not specified');
-    it('#logs should return an object.', () => {
-      const logsResult = compose.logs(['string1', 'string2'], 'my_project', {'pull': true});
-      expect(logsResult).to.be.an('object');
-    });
+  it('should ignore options the command does not support', () => {
+    expect(args('stop', {follow: true, rm: true, volumes: true})).to.deep.equal(['stop']);
+    expect(args('logs', {follow: true, timestamps: true, noDeps: true})).to.deep.equal(['logs', '--follow', '--timestamps']);
   });
 
-  describe('#pull', () => {
-    it('should return the correct default options when not specified');
-    it('should only pull services specified by the user in opts.services');
-    it('should not pull any services that are beind built locally');
-    it('#pull should return an object.', () => {
-      const pullResult = compose.pull(
-        ['string1', 'string2'],
-        'my_project',
-        myOpts,
-      );
-      expect(pullResult).to.be.an('object');
-    });
+  it('should only build and pull the requested services that can be', () => {
+    expect(args('build', {local: ['web', 'db'], services: ['db', 'cache']})).to.deep.equal(['build', 'db']);
+    expect(args('pull', {pullable: ['web', 'db'], services: ['db', 'cache']})).to.deep.equal(['pull', '--ignore-buildable', 'db']);
+    expect(args('build', {local: ['web'], services: ['cache']})).to.deep.equal(['ps', '--quiet']);
+    expect(args('pull', {pullable: [], services: ['web']})).to.deep.equal(['ps', '--quiet']);
   });
 
-  describe('#remove', () => {
-    // @note: the two below seem backawards? eg purge = true -> remove?
-    it('should use down when opts.purge is true');
-    it('should use rm when opts.purge is false');
-    it('should return the correct default options for down when not specified');
-    it('should return the correct default options for remove when not specified');
-    it('#remove should return an object.', () => {
-      const removeResult = compose.remove(
-        ['string1', 'string2'],
-        'my_project',
-        myOpts,
-      );
-      expect(removeResult).to.be.an('object');
-    });
+  it('should only remove the whole project when purging', () => {
+    expect(args('remove', {purge: true})).to.deep.equal(['down', '--remove-orphans', '-v']);
+    expect(args('remove', {purge: false, services: ['web']})).to.deep.equal(['rm', '--force', '-v', 'web']);
+    expect(args('remove')).to.deep.equal(['rm', '--force', '-v']);
   });
 
-  describe('#run', () => {
-    it('should return the correct default options when not specified');
-    it('should correctly escape opts.cmd');
-    it('should prefix any opts.pre to opts.cmd');
-    it('should set opts.cmd into an array at index 2 with /bin/sh and -c as indeces 0 and 1');
-    it('#run should return an object.', () => {
-      const runResult = compose.run(
-        ['string1', 'string2'],
-        'my_project',
-        myOpts,
-      );
-      expect(runResult).to.be.an('object');
-    });
+  it('should keep the volumes when asked to', () => {
+    expect(args('remove', {purge: true, volumes: false})).to.deep.equal(['down', '--remove-orphans']);
+    expect(args('remove', {volumes: false})).to.deep.equal(['rm', '--force']);
   });
 
-  describe('#start', () => {
-    it('should return the correct default options when not specified');
-    it('#start should return an object.', () => {
-      const startResult = compose.start(
-        ['string1', 'string2'],
-        'my_project',
-        myOpts,
-      );
-      expect(startResult).to.be.an('object');
-    });
-
-    it('#start without options should work.', () => {
-      const startResult = compose.start(
-        ['string'],
-        'a_project',
-        false,
-      );
-      expect(startResult).to.be.an('object');
-    });
-
-    it('#start with entrypoint as a string should return an object.', () => {
-      myOpts.entrypoint = 'astring';
-      myOpts.cmd = 'acommand';
-      const startResult = compose.start(
-        ['string test'],
-        'another_project',
-        myOpts,
-      );
-      expect(startResult).to.be.an('object');
-      myOpts.entrypoint = [];
-    });
-
-    it('#start with no opts (false).', () => {
-      const startResult = compose.start(
-        ['string test'],
-        'another_project',
-        myOpts,
-      );
-      expect(startResult).to.be.an('object');
-    });
-
-    it('#start with cmd as a string should still return and object.', () => {
-      myOpts.cmd = ['cmdstring'];
-      const startResult = compose.start(
-        ['string test'],
-        'one_project_more',
-        myOpts,
-      );
-      expect(startResult).to.be.an('object');
-      myOpts.cmd = ['one', 'two'];
-    });
+  it('should recreate containers when asked to', () => {
+    expect(args('start', {recreate: true, noRecreate: false, noDeps: true}))
+      .to.deep.equal(['up', '--detach', '--no-deps', '--force-recreate', '--remove-orphans']);
   });
 
-  describe('#stop', () => {
-    it('should return the correct default options when not specified');
-    it('#stop should return an object.', () => {
-      const stopResult = compose.stop(
-        ['string1', 'string2'],
-        'my_project',
-        myOpts,
-      );
-      expect(stopResult).to.be.an('object');
+  it('should include services of every profile in the config', () => {
+    const {cmd} = compose.config(files, 'my_project', {cmd: ['-o', 'out.yml']});
+    expect(cmd).to.deep.equal(['--profile', '*', ...prefix, 'config', '-o', 'out.yml']);
+  });
+
+  describe('exec', () => {
+    it('should pass user, workdir and environment before the service and the command', () => {
+      const cmd = args('run', {
+        cmd: ['echo', 'a b'], environment: {FOO: 'bar baz'}, noTTY: true, services: ['web'], user: 'www-data', workdir: '/app',
+      });
+      expect(cmd.slice(0, 2)).to.deep.equal(['exec', '-T']);
+      expect(cmd.slice(cmd.indexOf('FOO=bar baz') - 1)[0]).to.equal('--env');
+      expect(cmd.slice(-7)).to.deep.equal(['--user', 'www-data', '--workdir', '/app', 'web', 'echo', 'a b']);
+    });
+
+    it('should detach without a tty when the command ends with an ampersand', () => {
+      const cmd = args('run', {cmd: ['sleep', '10', '&'], noTTY: false, services: ['web']});
+      expect(cmd.slice(0, 3)).to.deep.equal(['exec', '--detach', '-T']);
+      expect(cmd.slice(-3)).to.deep.equal(['web', 'sleep', '10']);
     });
   });
 });

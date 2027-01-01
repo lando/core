@@ -31,6 +31,15 @@ const findFile = (file, base = undefined) => {
 };
 
 // file loader options
+/**
+ * A list has to stay an array.
+ *
+ * @param {*} value The loaded data
+ * @param {object} metadata The import metadata
+ * @return {*} The data to use
+ */
+const importObject = (value, metadata) => Array.isArray(value) ? value : new ImportObject(value, metadata);
+
 const fileloader = {
   kind: 'scalar',
   resolve: function(data) {
@@ -57,12 +66,12 @@ const fileloader = {
       case 'binary':
         return new ImportString(fs.readFileSync(data.file, {encoding: 'base64'}), data);
       case 'json':
-        return new ImportObject(JSON.parse(fs.readFileSync(data.file, {encoding: 'utf8'}), data));
+        return importObject(JSON.parse(fs.readFileSync(data.file, {encoding: 'utf8'})), data);
       case 'string':
         return new ImportString(fs.readFileSync(data.file, {encoding: 'utf8'}), data);
       case 'yaml':
       case 'yml':
-        return new ImportObject(yaml.load(data.file), data);
+        return importObject(yaml.load(data.file), data);
       default:
         return new ImportString(fs.readFileSync(data.file, {encoding: 'utf8'}), data);
     }

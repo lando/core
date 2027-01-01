@@ -128,4 +128,13 @@ describe('resolve-tooling', () => {
     expect(result.route).to.equal(undefined);
     expect(result.tooling).to.equal(undefined);
   });
+
+  it('should let a landofile cmd replace the recipe one, also when it is a map of services', () => {
+    const {tooling} = resolveTooling(
+      {test: {cmd: ['a', 'b'], service: 'web'}, x: {cmd: {appserver: 'recipe'}}},
+      [],
+      {test: {cmd: 'c'}, x: {cmd: {node: 'mine'}}},
+    );
+    expect(tooling).to.deep.equal({test: {cmd: 'c', service: 'web'}, x: {cmd: {node: 'mine'}}});
+  });
 });

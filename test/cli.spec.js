@@ -10,7 +10,11 @@ const _ = require('lodash');
 const art = require('../lib/art');
 const chai = require('chai');
 const Cli = require('../lib/cli');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
 const sinon = require('sinon');
+const {spawnSync} = require('child_process');
 chai.use(require('chai-as-promised'));
 chai.should();
 
@@ -77,6 +81,28 @@ describe('cli', () => {
       const cli = new Cli();
       cli.argv().should.deep.equal(require('yargs').argv);
     });
+
+    const lando = (args, tooling = {}) => {
+      const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lando-cli-'));
+      fs.writeFileSync(path.join(dir, '.lando.yml'), JSON.stringify({name: 'cli-args', tooling}));
+      const result = spawnSync(process.execPath, [path.resolve(__dirname, '..', 'bin', 'lando'), ...args], {
+        cwd: dir,
+        encoding: 'utf8',
+        env: {...process.env, HOME: dir, LANDO_CORE_USERCONFROOT: path.join(dir, 'conf'), LC_ALL: 'en_US.UTF-8'},
+      });
+      fs.rmSync(dir, {recursive: true, force: true});
+      return result;
+    };
+
+    it('should report a missing argument of a tooling command', () => {
+      lando(['need'], {'need <file>': {service: 'web', cmd: 'echo'}}).stderr.should.include('Not enough non-option arguments');
+    }).timeout(20000);
+
+    it('should fail for an unknown command', () => {
+      const {status, stderr} = lando(['nosuchthing']);
+      status.should.equal(1);
+      stderr.should.include('Unknown command: nosuchthing');
+    }).timeout(20000);
   });
 
   describe('#checkPerms', () => {

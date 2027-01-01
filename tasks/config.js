@@ -23,6 +23,12 @@ module.exports = lando => ({
 
     // render
     if (!_.isNil(options.field)) options.path = options.field;
-    console.log(lando.cli.formatData(lando.config, options, {sort: true}));
+    // secrets must not end up in pasted bug reports
+    const config = {
+      ...lando.config,
+      engineConfig: _.omit(lando.config.engineConfig, ['ca', 'cert', 'key']),
+      pluginConfig: require('../utils/mask-plugin-config')(lando.config.pluginConfig),
+    };
+    console.log(lando.cli.formatData(config, options, {sort: true}));
   },
 });

@@ -15,7 +15,8 @@ $DebugPreference = If ($DebugPreference -eq "Inquire") {"Continue"} Else {"Silen
 $debug = If ($DebugPreference -eq "Continue") {$true} Else {$false}
 
 # figure out the command and setup fake fds
-$command = $cmd.split(',')
+# Start-Process joins the args with spaces, so quote each one or "John Smith" becomes two args
+$command = @('&') + ($cmd.split(',') | ForEach-Object { "'" + ($_ -replace "'", "''") + "'" })
 $stdoutfile = Join-Path $Env:Temp $([guid]::NewGuid().ToString())
 $stderrfile = Join-Path $Env:Temp $([guid]::NewGuid().ToString())
 

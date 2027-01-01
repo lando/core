@@ -22,16 +22,19 @@ module.exports = cmd => {
 
   if (parts.length === 0) return {cmd: parts, detach};
 
+  // the shell of a v4 command sits behind exec.sh
+  const shell = parts[0] === '/etc/lando/exec.sh' && parts[2] === '-c' ? 1 : 0;
+
   // Trailing bare '&'
   if (parts[parts.length - 1] === '&') {
     parts.pop();
     detach = true;
-  // '&' appended to a shell string inside a wrapper command
-  } else if (parts[0] === '/etc/lando/exec.sh' && parts[parts.length - 1] && parts[parts.length - 1].endsWith('&')) {
-    parts[parts.length - 1] = parts[parts.length - 1].slice(0, -1).trim();
+  } else if (parts[shell]?.endsWith('sh') && parts[shell + 1] === '-c' && parts[shell + 2]?.endsWith('&')) {
+    parts[shell + 2] = parts[shell + 2].slice(0, -1).trim();
     detach = true;
-  } else if (parts[0] && parts[0].endsWith('sh') && parts[1] === '-c' && parts[2] && parts[2].endsWith('&')) {
-    parts[2] = parts[2].slice(0, -1).trim();
+  // '&' appended to a shell string inside a wrapper command
+  } else if (!shell && parts[0] === '/etc/lando/exec.sh' && parts[parts.length - 1] && parts[parts.length - 1].endsWith('&')) {
+    parts[parts.length - 1] = parts[parts.length - 1].slice(0, -1).trim();
     detach = true;
   }
 

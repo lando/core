@@ -65,8 +65,9 @@ module.exports = lando => {
         // @NOTE: it also return ok=true? can it sometimes be not ok?
         const {token} = await profile.loginCouch(username, password, {registry});
 
-        // assemble and write new plugin configFile
-        const data = merge({}, getPluginConfig(lando.config.pluginConfigFile), lopts2Popts({...options, auth: [`${registry}=${token}`]})); // eslint-disable-line max-len
+        // assemble and write new plugin configFile, a bare scope means the scope of the registry we logged into
+        const scope = (options.scope ?? []).map(scope => scope.includes('=') ? scope : `${scope}:registry=${registry}`);
+        const data = merge({}, getPluginConfig(lando.config.pluginConfigFile), lopts2Popts({scope, auth: [`${registry}=${token}`]})); // eslint-disable-line max-len
         write(lando.config.pluginConfigFile, data);
         lando.log.debug('wrote plugin config to %s', lando.config.pluginConfigFile);
 
@@ -77,15 +78,15 @@ module.exports = lando => {
       } catch (error) {
         // debug the original error
         lando.log.debug('original error %j', error);
-        // for some reason not all errors have a non-zero code so enforce here
-        error.code = 1;
         // malformed URL
         if (error.code === 'ERR_INVALID_URL') error.message = `${registry} does not appear to be a valid registry URL!`;
+        // for some reason not all errors have a non-zero code so enforce here
+        error.code = 1;
         // @TODO? other non HTTP errors?
 
         // if we have a http status code then so we can reliably do some things
         if (error.statusCode) {
-          error.message = `${error.body.error}`;
+          error.message = error.body?.error ?? error.message;
           lando.log.debug('%s request failed to %s with status code %s', error.method, error.uri, error.statusCode);
           throw error;
 

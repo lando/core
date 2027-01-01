@@ -72,7 +72,7 @@ module.exports = lando => ({
 
     // if all or component is non cli/core then also add all our plugin versions
     // but do not show core if its coming from CLI
-    if (options.all || (options.plugin !== '@lando/core' && options.plugin !== '@lando/cli')) {
+    if (options.all || options.plugin !== 'lando') {
       const Plugin = require('../components/plugin');
       for (const data of lando.config.plugins) {
         const plugin = new Plugin(data.dir);

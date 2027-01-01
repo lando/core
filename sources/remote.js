@@ -4,6 +4,9 @@
 const _ = require('lodash');
 const url = require('valid-url');
 
+const quote = require('../utils/quote-shell-arg');
+
+// the command runs in a shell, where the & of a signed url would end it
 module.exports = {
   sources: [{
     name: 'remote',
@@ -34,7 +37,7 @@ module.exports = {
       {name: 'wait-for-user', cmd: `/helpers/wait-for-user.sh www-data ${lando.config.uid}`},
       {
         name: 'get-asset',
-        cmd: `/helpers/get-remote-url.sh ${options['remote-url']} "${options['remote-options']}"`,
+        cmd: `/helpers/get-remote-url.sh ${quote(options['remote-url'])} "${options['remote-options']}"`,
         remove: true,
       },
     ]),

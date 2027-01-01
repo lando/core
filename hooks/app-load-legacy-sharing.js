@@ -58,9 +58,14 @@ module.exports = (app, lando) => {
     const excludes = getExcludes(app.config.excludes);
     const includes = getIncludes(app.config.excludes, true);
 
-    // If we have no build lock and cant use mutagen lets make sure we (re)populate our volumes
-    app.events.on('pre-start', 2, () => {
-      if (!lando.cache.get(`${app.name}.build.lock`)) {
+    // The build lock is only there when the app has build steps, so remember separately which volumes are populated
+    const populatedLock = `${app.name}.excludes.lock`;
+    // If we have no lock and cant use mutagen lets make sure we (re)populate our volumes
+    app.events.on('pre-start', 2, async () => {
+      const populated = lando.cache.get(populatedLock);
+      const isPopulated = populated ? _.isEqual(populated, excludes) : lando.cache.get(app.preLockfile);
+      // without containers the volumes may be gone as well, eg after a reset of docker
+      if (!isPopulated || _.isEmpty(await lando.engine.list({project: app.project, all: true}))) {
         const LandoMounter = lando.factory.get('_mounter');
         const mountData = new LandoMounter(lando.config, app.root, excludes);
         const mountDir = path.join(lando.config.userConfRoot, 'mounter', app.name);
@@ -77,6 +82,7 @@ module.exports = (app, lando) => {
           },
         };
         return lando.engine.run(run)
+        .then(() => lando.cache.set(populatedLock, excludes, {persist: true}))
         // Destroy on fail
         .catch(err => {
           run.opts = {purge: true, mode: 'attach'};

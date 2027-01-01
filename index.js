@@ -22,9 +22,9 @@ const defaults = {
     proxyCache: 'proxyCache',
     proxyCommand: [
       '/entrypoint.sh',
-      '--log.level=DEBUG',
+      '--log.level=ERROR',
       '--api.insecure=true',
-      '--api.dashboard=false',
+      '--api.dashboard=true',
       '--providers.docker=true',
       '--entrypoints.https.address=:443',
       '--entrypoints.http.address=:80',
@@ -40,6 +40,9 @@ const defaults = {
     proxyHttpFallbacks: ['8000', '8080', '8888', '8008'],
     proxyHttpsFallbacks: ['444', '4433', '4444', '4443'],
     proxyPassThru: true,
+    // where the users ide/debugger is listening, this governs what host.lando.internal points at
+    // one of: "auto" (default), "wsl2", "container" or an explicit ip address
+    xdebugIdeLocation: 'auto',
   },
 };
 
@@ -74,8 +77,19 @@ module.exports = async lando => {
 
   const platform = lando.config.os.landoPlatform;
 
+  // work out what host.lando.internal needs to resolve to, this is mostly a wsl2 concern eg the ide is over on
+  // windows but the containers are in wsl2 so "host-gateway" only ever gets us as far as the linux side
+  const hostLandoInternal = require('./utils/get-host-lando-internal')({
+    cache: lando.cache,
+    ideLocation: lando.config.xdebugIdeLocation,
+  });
+  // bin/lando normally handles this first, but an older bin/lando loading this core would not
+  if (hostLandoInternal.moved) require('./utils/update-host-lando-internal')(hostLandoInternal.extraHost, {log: lando.log});
+
   // ensure some dirs exist before we start
-  _.forEach([binDir, caDir, sshDir], dir => fs.mkdirSync(dir, {recursive: true}));
+  // docker would create the missing host dirs of the /lando mounts as root
+  const mountDirs = ['config', 'keys'].map(dir => path.join(lando.config.userConfRoot, dir));
+  _.forEach([binDir, caDir, sshDir, ...mountDirs], dir => fs.mkdirSync(dir, {recursive: true}));
 
   // ensure we munge plugin stuff together appropriately
   lando.events.once('pre-install-plugins', async options => await require('./hooks/lando-setup-common-plugins')(lando, options));
@@ -104,9 +118,6 @@ module.exports = async lando => {
   lando.events.once('pre-setup', async options => await require('./hooks/lando-setup-landonet')(lando, options));
 
   // also move scripts for init considerations
-  lando.events.on('pre-init', 0, async () => await require('./hooks/lando-copy-v3-scripts')(lando));
-
-  // move v3 scripts directories as needed
   lando.events.on('pre-init', 0, async () => await require('./hooks/lando-copy-v3-scripts')(lando));
 
   // set proxy config
@@ -143,6 +154,8 @@ module.exports = async lando => {
   // regen task cache
   lando.events.on('before-end', 9999, async () => await require('./hooks/lando-generate-tasks-cache')(lando));
 
+  lando.events.on('post-bootstrap-config', async () => await require('./hooks/plugin-auth-from-npmrc')(lando));
+
   // return some default things
   return _.merge({}, defaults, uc(), {config: {
     appEnv: {
@@ -163,6 +176,7 @@ module.exports = async lando => {
     caCert,
     caDomain,
     caKey,
+    hostLandoInternal,
     maxKeyWarning: 10,
     networkBridge: 'lando_bridge_network',
     networkLimit: 32,
