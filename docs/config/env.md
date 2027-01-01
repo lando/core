@@ -94,6 +94,20 @@ We inject variables **ONLY** into the container environment. This means that it 
 For example, in `php` you will want to use something like the [`getenv()`](https://www.php.net/manual/en/function.getenv.php) function instead of server-provided globals like `$_ENV`.
 :::
 
+## Passing through host environment variables
+
+If a variable is already set where you run Lando, for example a secret in CI, you can pass it through to all your services by name instead of writing it into an `env_file`.
+
+```yaml
+env_passthrough:
+  - COMPOSER_AUTH
+  - GITHUB_TOKEN
+```
+
+Only variables that are set on your host, even to an empty value, are passed through, and they win over the same variable in an `env_file` or in the `environment` of a service. Variables that are not set are left out, so the values from your `env_file` still apply, e.g. locally.
+
+Like `env_file`, this changes the container environment, so run `lando rebuild` after the variables changed.
+
 ## Environment Configuration
 
 If you'd like to avoid broad strokes and only inject certain environment variables into particular services, we recommend you make use of [service overrides](../services/lando-3.md).

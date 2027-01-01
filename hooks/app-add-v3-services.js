@@ -5,6 +5,13 @@ const _ = require('lodash');
 module.exports = async (app, lando) => {
   // add parsed services to app object so we can use them downstream
   app.cachedInfo = _.get(lando.cache.get(app.composeCache), 'info', []);
+  app.config.services = _.mapValues(_.get(app, 'config.services', {}), (service, name) => {
+    const composeServices = _.keys(_.get(app, 'composeData[0].data[0].services', {}));
+    if (!_.includes(composeServices, name) || service?.api === 4) {
+      return service;
+    }
+    return _.merge({}, {type: 'lando-compose', version: 'custom', api: 3}, service);
+  });
   app.parsedServices = require('../utils/parse-v3-services')(_.get(app, 'config.services', {}), app);
   app.parsedV3Services = _(app.parsedServices).filter(service => service.api === 3).value();
   app.servicesList = app.parsedV3Services.map(service => service.name);
@@ -21,7 +28,8 @@ module.exports = async (app, lando) => {
     const Service = lando.factory.get(service.type, service.api);
     const data = new Service(service.name, _.merge({}, service, {_app: app}), lando.factory);
     const cachedInfo = _.find(app.cachedInfo, {service: service.name}) ?? {};
-    const info = _.merge({}, cachedInfo, data.info);
+    // the service sets everything else, and what it no longer sets has to go away
+    const info = _.merge({}, _.pick(cachedInfo, ['healthy']), data.info);
 
     // add da data
     app.add(data);

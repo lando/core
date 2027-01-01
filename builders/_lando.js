@@ -3,12 +3,11 @@
 // Modules
 const _ = require('lodash');
 const fs = require('fs');
-const os = require('os');
 const path = require('path');
 const write = require('../utils/write-file');
 
 const {color} = require('listr2');
-const {nanoid} = require('nanoid');
+const crypto = require('crypto');
 
 /*
  * The lowest level lando service, this is where a lot of the deep magic lives
@@ -53,6 +52,8 @@ module.exports = {
         supportedIgnore = false,
         root = '',
         // webroot = '/app',
+        _app = null,
+        appMount = '/app',
       } = {},
       ...sources
     ) {
@@ -98,6 +99,10 @@ module.exports = {
       const environment = {
         LANDO_SERVICE_NAME: name,
         LANDO_SERVICE_TYPE: type,
+        LANDO_WEBROOT_USER: meUser,
+        LANDO_WEBROOT_GROUP: meUser,
+        LANDO_MOUNT: appMount,
+        LANDO_SERVICE_API: 3,
       };
 
       // Handle labels
@@ -110,10 +115,11 @@ module.exports = {
 
       // Handle volumes
       const volumes = [
-        `${userConfRoot}:/lando:cached`,
+        `${userConfRoot}/keys:/lando/keys:cached`,
+        // the acquia plugin keeps its credentials there
+        `${userConfRoot}/config:/lando/config:cached`,
         `${globalScriptsDir}:/helpers`,
         `${entrypointScript}:/lando-entrypoint.sh`,
-        `${dataHome}:/var/www`,
       ];
 
       // add in service helpers if we have them
@@ -143,9 +149,17 @@ module.exports = {
         volumes.push(`${certpath}:/certs/cert.crt`);
         volumes.push(`${keypath}:/certs/cert.key`);
       }
+      // the proxy reads the certs of all app services from the paths they write into its config
+      volumes.push(`${userConfRoot}/certs:/lando/certs`);
 
       // Add in some more dirz if it makes sense
-      if (home) volumes.push(`${home}:/user:cached`);
+      if (home && _.get(_app, '_config.homeMount', false)) volumes.push(`${home}:/user:cached`);
+      else if (home) {
+        const gitconfig = path.join(home, '.gitconfig');
+        if (_.get(_app, 'config.keys', true)) volumes.push(`${path.join(home, '.ssh')}:/user/.ssh:cached`);
+        // docker creates a directory on the host when the file is missing
+        if (fs.existsSync(gitconfig)) volumes.push(`${gitconfig}:/user/.gitconfig:cached`);
+      }
 
       // Handle cert refresh
       // @TODO: this might only be relevant to the proxy, if so let's move it there
@@ -179,7 +193,11 @@ module.exports = {
         // if file is still a multiline string then dump to tmp and use that
         if (typeof local === 'string' && local.split('\n').length > 1) {
           const contents = local;
-          local = path.join(os.tmpdir(), nanoid());
+          // a running container keeps this path, so it may not change or be cleaned up like a temp file
+          const file = crypto.createHash('sha1').update(remote).digest('hex').slice(0, 12);
+          local = path.join(userConfRoot, 'inline-config', project, name, file);
+          // not below config, as every service has that one mounted
+          fs.mkdirSync(path.join(userConfRoot, 'inline-config'), {recursive: true});
           write(local, contents, {forcePosixLineEndings: true});
         }
 
@@ -188,14 +206,21 @@ module.exports = {
 
       // Add named volumes and other thingz into our primary service
       const namedVols = {};
-      _.set(namedVols, data, {});
-      _.set(namedVols, dataHome, {});
-
+      if (null !== data) {
+        _.set(namedVols, data, {});
+      }
+      if (null !== dataHome) {
+        _.set(namedVols, dataHome, {});
+        volumes.push(`${dataHome}:/var/www`);
+      }
+      if (null === entrypoint) {
+        entrypoint = undefined;
+      }
       sources.push({
         services: _.set({}, name, {
           entrypoint,
           environment,
-          extra_hosts: ['host.lando.internal:host-gateway'],
+          extra_hosts: require('../utils/get-host-lando-internal-hosts')({config: _.get(_app, '_config', {}), log: _app?.log}),
           labels,
           logging,
           ports,
@@ -210,7 +235,13 @@ module.exports = {
       }
 
       // Add our overrides at the end
-      sources.push({services: _.set({}, name, require('../utils/normalize-overrides')(overrides, root))});
+      const namedVolumes = _.merge(
+        {},
+        _.get(_app, 'config.volumes', {}),
+        ..._.flatMap(_.get(_app, 'composeData', []), service => _.map(service.data, 'volumes')),
+        ..._.map(sources, 'volumes'),
+      );
+      sources.push({services: _.set({}, name, require('../utils/normalize-overrides')(overrides, root, namedVolumes))});
 
       // Add some info basics
       info.config = config;
@@ -220,6 +251,7 @@ module.exports = {
       info.meUser = meUser;
       info.hasCerts = ssl;
       info.api = 3;
+      info.appMount = appMount;
 
       // Add the healthcheck if it exists
       if (healthcheck) info.healthcheck = healthcheck;

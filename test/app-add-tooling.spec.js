@@ -1,19 +1,35 @@
-/*
- * Tests for hooks/app-add-tooling.
- * @file app-add-tooling.spec.js
- */
-
 'use strict';
 
-// Setup chai.
 const chai = require('chai');
 const expect = chai.expect;
-chai.should();
 
-// Get the hook to test
-const addTooling = require('../hooks/app-add-tooling');
+const Module = require('module');
 
 describe('app-add-tooling', () => {
+  const buildPath = require.resolve('../utils/build-tooling-task');
+  let original;
+
+  beforeEach(() => {
+    original = require.cache[buildPath];
+    require.cache[buildPath] = Object.assign(new Module(buildPath), {loaded: true, exports: task => ({command: task.name})});
+  });
+
+  afterEach(() => {
+    if (original) require.cache[buildPath] = original;
+    else delete require.cache[buildPath];
+  });
+
+  it('should not add a task the bootstrap already added', async () => {
+    const app = {
+      config: {tooling: {setup: {service: '_init', cmd: 'true'}}, services: {}},
+      info: [],
+      log: {verbose: () => {}, debug: () => {}},
+      tasks: [{command: 'setup'}],
+    };
+    await require('../hooks/app-add-tooling')(app, {});
+    expect(app.tasks).to.have.lengthOf(1);
+  });
+
   it('should warn about a tooling command only when its value is empty', async () => {
     const messages = [];
     const app = {
@@ -35,7 +51,7 @@ describe('app-add-tooling', () => {
     };
     const lando = {debuggy: false};
 
-    await addTooling(app, lando);
+    await require('../hooks/app-add-tooling')(app, lando);
 
     expect(messages).to.have.lengthOf(1);
     expect(messages[0].type).to.equal('warning');

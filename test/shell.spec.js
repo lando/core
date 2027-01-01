@@ -33,6 +33,7 @@ const fakeSpawn = (cmd, args) => {
         fn(Buffer.from('SPAWN: ' + command, 'utf8'));
       },
     },
+    stderr: {on: () => {}},
     on: (type, fn) => {
       if (type === 'error') fn(Buffer.from('ERROR', 'utf8'));
       else if (type === 'close') fn(errorCode(command));
@@ -132,6 +133,24 @@ describe('shell', () => {
         .then(() => {
           delete process.lando;
         });
+    });
+
+    // needs its own process, as the patch of the packaged binary cannot be undone
+    (process.platform === 'win32' ? it.skip : it)('should not let the packaged binary replace node in shell commands', () => {
+      const script = `
+        require('@yao-pkg/pkg/prelude/bootstrap-shared').patchChildProcess('/snapshot/lando');
+        const Shell = require('./lib/shell');
+        const fakeNode = 'node() { echo "[$@]"; }; eval "$1"';
+        const run = script => new Shell().sh(['sh', '-c', fakeNode, '-c', script], {mode: 'collect', silent: true});
+        (async () => {
+          for (const script of ['node', 'node --version', 'node "a  b"', '"node" x', 'nodemon() { echo mon; }; nodemon']) {
+            process.stdout.write(await run(script));
+          }
+        })();
+      `;
+      const result = child.spawnSync(process.execPath, ['-e', script], {cwd: path.resolve(__dirname, '..'), encoding: 'utf8'});
+      expect(result.stderr).to.equal('');
+      expect(result.stdout).to.equal('[]\n[--version]\n[a  b]\n[x]\nmon\n');
     });
   });
 

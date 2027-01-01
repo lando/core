@@ -2,7 +2,6 @@
 
 const _ = require('lodash');
 const fs = require('fs');
-const glob = require('glob');
 const path = require('path');
 
 // @NOTE: dirs are plucked off of the plugin objects so they are undefined for any plugin that
@@ -12,7 +11,7 @@ const exists = require('../utils/exists-sync');
 // Helper to get init config
 const getLegacyInitConfig = dirs => _(dirs)
   .filter(dir => exists(dir))
-  .flatMap(dir => glob.sync(path.join(dir, '*', 'init.js')))
+  .flatMap(dir => require('../utils/get-subdir-files')(dir, 'init.js'))
   .map(file => require(file))
   .value();
 
@@ -26,7 +25,7 @@ const getInitConfig = dirs => _(dirs)
 // Helper to get init source config
 const getInitSourceConfig = dirs => _(dirs)
   .filter(dir => exists(dir))
-  .flatMap(dir => glob.sync(path.join(dir, '*.js')))
+  .flatMap(dir => fs.globSync(path.join(dir, '*.js')).sort())
   .map(file => require(file))
   .flatMap(source => source.sources)
   .value();

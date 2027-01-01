@@ -78,11 +78,11 @@ jobs:
           - version
           - yaml
         node-version:
-          - "20"
+          - "24"
         os:
-          # - macos-15
-          - ubuntu-24.04
-          # - windows-2022
+          # - macos-26
+          - ubuntu-26.04
+          # - windows-2025
         shell:
           - bash
 
@@ -122,9 +122,9 @@ jobs:
           entrypoint: bin/lando
           filename: lando
           node-version: ${{ matrix.node-version }}
-          options: --options dns-result-order=ipv4first
+          options: --options dns-result-order=ipv4first,no-deprecation --no-bytecode --public-packages '*' --public
           upload: false
-          pkg: "@yao-pkg/pkg@5.16.1"
+          pkg: "@yao-pkg/pkg@6.19.0"
       - name: Install full deps
         run: npm clean-install --prefer-offline --frozen-lockfile
       - name: Setup lando ${{ steps.pkg-action.outputs.file }}
@@ -151,7 +151,7 @@ jobs:
       github.event.pull_request.head.repo.full_name != github.repository
     permissions:
       pull-requests: write
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     steps:
       # This job runs workflow code from the base repository and must never check
       # out or execute code from the fork.
@@ -190,7 +190,7 @@ jobs:
     permissions:
       contents: read
       pull-requests: read
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     strategy:
       fail-fast: false
       matrix:
@@ -238,10 +238,10 @@ jobs:
           key: ${{ secrets.DEPLOY_KEY }}
           known_hosts: unnecessary
           if_key_exists: replace
-      - name: Install node 20
+      - name: Install node 24
         uses: actions/setup-node@v7
         with:
-          node-version: "20"
+          node-version: "24"
           registry-url: https://registry.npmjs.org
           cache: npm
       - name: Bundle Deps
@@ -258,10 +258,10 @@ jobs:
         with:
           entrypoint: bin/lando
           filename: lando
-          node-version: "20"
-          options: --options dns-result-order=ipv4first
+          node-version: "24"
+          options: --options dns-result-order=ipv4first,no-deprecation --no-bytecode --public-packages '*' --public
           upload: false
-          pkg: "@yao-pkg/pkg@5.16.1"
+          pkg: "@yao-pkg/pkg@6.19.0"
       - name: Install full deps
         run: npm clean-install --prefer-offline --frozen-lockfile
       - name: Setup lando ${{ steps.pkg-action.outputs.file }}

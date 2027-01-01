@@ -12,7 +12,7 @@ const yaml = require('../components/yaml');
  */
 const loadLandoFile = file => {
   try {
-    return yaml.load(fs.readFileSync(file));
+    return yaml.load(fs.readFileSync(file), {base: path.dirname(path.resolve(file))});
   } catch (e) {
     const isYaml = e instanceof yaml.YAMLException && e.mark;
     const details = isYaml
@@ -29,8 +29,6 @@ module.exports = (files, userConfRoot) => {
   if (!config.name) return {};
   // cast the name to a string...just to make sure.
   config.name = require('../utils/slugify')(config.name);
-  // slugify project
-  config.project = require('../utils/docker-composify')(config.name);
 
   return _.merge({}, config, {
     configFiles: files,

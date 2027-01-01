@@ -16,10 +16,15 @@ module.exports = ({code = 1, stderr = '', stdout = '', messages = ''} = {}) => {
   if (!failstep) return new LandoError('Unknown build error!', {code, stderr, stdout});
 
   // if we get here we should be able ot parse stuff
-  const faillines = buildlines.filter(line => line.startsWith(failstep));
+  const faillines = buildlines.filter(line => line.startsWith(`${failstep} `));
 
   // the first line can be dropped, it just contains the instruction
-  faillines.shift();
+  const instruction = faillines.shift();
+
+  // the step has no output of its own if e.g. the connection to the daemon dropped
+  if (faillines.length === 0) {
+    return new LandoError(stderr.trim().split('\n').pop() || instruction || 'Unknown build error!', {code, stdout, stderr});
+  }
 
   // if the last line contains an ERROR and exit code we should be able to sus out a code
   if (faillines[faillines.length - 1].startsWith(`${failstep} ERROR:`)

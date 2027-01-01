@@ -34,11 +34,12 @@ module.exports = lando => ({
     const getData = async () => {
       // go deep
       if (options.deep) {
+        const separator = _.get(app, '_config.orchestratorSeparator', '_');
         return await lando.engine.list({project: app.project})
           .map(async container => await lando.engine.scan(container))
           .filter(container => {
             if (!options.service) return true;
-            return options.service.map(service => `/${app.project}_${service}_1`).includes(container.Name);
+            return options.service.map(service => `/${app.project}${separator}${service}${separator}1`).includes(container.Name);
           });
 
       // normal info
@@ -57,7 +58,7 @@ module.exports = lando => ({
       if (options.filter) {
         for (const filter of options.filter) {
           options.data = _.filter(options.data, item => {
-            return String(_.get(item, filter.split('=')[0])) == filter.split('=')[1];
+            return String(_.get(item, filter.split('=')[0])) == filter.split('=').slice(1).join('=');
           });
         }
         delete options.filter;

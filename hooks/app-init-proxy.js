@@ -28,6 +28,8 @@ module.exports = async (app, lando) => {
         path: path.join(lando.config.proxyConfigDir, 'user-custom.yaml'),
         data: lando.config.proxyCustom,
       });
+    } else {
+      fs.rmSync(path.join(lando.config.proxyConfigDir, 'user-custom.yaml'), {force: true});
     }
 
     // Remove and redump all the files

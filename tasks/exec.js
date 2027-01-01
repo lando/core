@@ -14,7 +14,6 @@ module.exports = (lando, config = lando.appConfig) => ({
   describe: 'Runs command(s) on a service',
   usage: '$0 exec <service> [--user <user>] -- <command>',
   override: true,
-  level: 'engine',
   examples: [
     '$0 exec appserver -- lash bash',
     '$0 exec nginx --user root -- whoami',
@@ -38,9 +37,11 @@ module.exports = (lando, config = lando.appConfig) => ({
     // construct a minapp from various places
     const minapp = !_.isEmpty(config) ? config : lando.appConfig;
 
-    // if no app then we need to throw
+    // if no app then we need to create one
     if (!fs.existsSync(minapp.composeCache)) {
-      throw new Error('Could not detect a built app. Rebuild or move into the correct location!');
+      const app = lando.getApp(options._app?.root);
+      if (!app) throw new Error('Could not detect a built app. Rebuild or move into the correct location!');
+      await app.init();
     }
 
     // Build a minimal app
@@ -48,13 +49,17 @@ module.exports = (lando, config = lando.appConfig) => ({
     const app = lando.cache.get(path.basename(minapp.composeCache));
 
     // augment
-    app.config = minapp;
+    // with the recipe tooling, as events can run it
+    app.config = require('../utils/get-cached-app-config')(minapp).config;
+    app._lando = lando;
+    app._config = lando.config;
+    app._defaultService = app.primary;
     app.events = new AsyncEvents(lando.log);
 
     // Load only what we need so we don't pay the appinit penalty
     if (!_.isEmpty(_.get(app, 'config.events', []))) {
       _.forEach(app.config.events, (cmds, name) => {
-        app.events.on(name, 9999, async data => await require('../hooks/app-run-events')(app, lando, cmds, data));
+        app.events.on(name, 9999, async data => await require('../hooks/app-run-events')(app, lando, cmds, data, name));
       });
     }
 
@@ -93,7 +98,7 @@ module.exports = (lando, config = lando.appConfig) => ({
     // if command is a single thing then lets string argv that
     // this is useful to handle wrapping more complex commands a la "cmd && cmd"
     if (Array.isArray(options.command) && options.command.length === 1) {
-      if (require('string-argv')(options.command[0]).length > 1) {
+      if (require('string-argv').parseArgsStringToArgv(options.command[0]).length > 1) {
         options.command = ['sh', '-c', options.command[0]];
       }
     }
@@ -127,6 +132,8 @@ module.exports = (lando, config = lando.appConfig) => ({
     ropts.push(sconf?.overrides?.working_dir ?? sconf?.working_dir);
     // mix in mount if applicable
     ropts.push(app?.mounts[options.service]);
+    ropts.push(!options.deps);
+    ropts.push(options.autoRemove);
 
     // emit pre-exec
     await app.events.emit('pre-exec', config);
@@ -137,18 +144,13 @@ module.exports = (lando, config = lando.appConfig) => ({
     // try to run it
     try {
       lando.log.debug('running exec command %o on %o', runner.cmd, runner.id);
-      await require('../utils/build-docker-exec')(lando, 'inherit', runner);
+      await lando.engine.run(runner);
 
     // error
     } catch (error) {
-      return lando.engine.isRunning(runner.id).then(isRunning => {
-        if (!isRunning) {
-          throw new Error(`Looks like your app is stopped! ${color.bold('lando start')} it up to exec your heart out.`);
-        } else {
-          error.hide = true;
-          throw error;
-        }
-      });
+      error.hide = true;
+      error.inService = await lando.engine.docker.isRunning(runner.id).catch(() => false);
+      throw error;
 
     // finally
     } finally {
@@ -156,3 +158,4 @@ module.exports = (lando, config = lando.appConfig) => ({
     }
   },
 });
+

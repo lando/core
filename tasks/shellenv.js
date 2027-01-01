@@ -6,10 +6,9 @@ const {color} = require('listr2');
 module.exports = lando => {
   return {
     command: 'shellenv',
-    usage: '$0 shellenv [--check] [--shell <shell>]',
+    usage: '$0 shellenv [--check]',
     examples: [
       '$0 shellenv --check',
-      '$0 shellenv --shell bash',
     ],
     level: 'tasks',
     options: {
@@ -45,7 +44,7 @@ module.exports = lando => {
         // handle the special case of cmd.exe since it has no relavent shell profile
         if (shellEnv.length > 0 && require('../utils/get-user-shell')() === 'cmd.exe') {
           // build out args
-          const args = require('string-argv')(shellEnv.map(line => line[0]).join(' && '));
+          const args = require('string-argv').parseArgsStringToArgv(shellEnv.map(line => line[0]).join(' && '));
 
           // @TODO: we really need to use is-elevated instead of is-root but we are ommiting for now since lando
           // really cant run elevated anyway and its a bunch of extra effort to make all of this aysnc

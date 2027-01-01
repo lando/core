@@ -7,7 +7,7 @@ const path = require('path');
 /*
  * Helper to get buildx download url
  */
-const getBuildxDownloadUrl = (version = '0.30.1') => {
+const getBuildxDownloadUrl = (version = '0.39.1') => {
   const arch = process.arch === 'arm64' ? 'arm64' : 'amd64';
 
   switch (process.platform) {

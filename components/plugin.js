@@ -46,17 +46,24 @@ class Plugin {
   } = {}) {
     // parse the package name
     const pkg = parsePkgName(plugin);
+    let staging;
+    let tmp;
 
     // get the info so we can determine whether this is a lando package or not
     try {
       const info = await Plugin.info(pkg.raw, {config});
 
       // update dest with name and compute the package.json location
+      const base = dest;
       dest = path.join(dest, Plugin.getLocation(info.name) ?? info[Plugin.fetchConfig.namespace]);
-      const pjson = path.join(dest, 'package.json');
+      // the name comes from the registry and a crafted one like @x/.. would make remove(dest) below wipe base or more
+      const relative = path.relative(base, dest);
+      if (!relative || relative.startsWith('..') || path.isAbsolute(relative)) {
+        throw new Error(`${info.name} is not a valid plugin name!`);
+      }
 
       // make sure we have a place to extract the plugin
-      const tmp = path.join(os.tmpdir(), nanoid());
+      tmp = path.join(os.tmpdir(), nanoid());
       fs.mkdirSync(tmp, {recursive: true});
 
       // try to extract the plugin
@@ -70,16 +77,21 @@ class Plugin {
       }
 
       // if we get this far then we can safely move the plugin to dest
-      remove(dest);
-      fs.mkdirSync(dest, {recursive: true});
-      fs.copySync(tmp, dest, {overwrite: true});
-      Plugin.debug('moved plugin from %o to %o', tmp, dest);
+      // but only replace a working one with a complete copy
+      staging = `${dest}.${nanoid()}.tmp`;
+      const pjson = path.join(staging, 'package.json');
+      fs.mkdirSync(staging, {recursive: true});
+      fs.copySync(tmp, staging, {overwrite: true});
 
       // rewrite package.json so it includes relevant dist stuff from info, this is relevant for updating purposes
       if (fs.existsSync(pjson)) {
         write(pjson, merge(info, [{ignoreDependencies: excludes}, read(pjson)]));
         Plugin.debug('modified %o to include distribution info', pjson);
       }
+
+      remove(dest);
+      fs.renameSync(staging, dest);
+      Plugin.debug('moved plugin from %o to %o', tmp, dest);
 
       // return instantiated plugin
       return new Plugin(dest, {installer, type});
@@ -90,6 +102,9 @@ class Plugin {
       if (error.code === 'ENOENT') error.message = `there does not seem to be a plugin at ${path.dirname(error.path)}`;
       // other errors
       throw error;
+    } finally {
+      if (tmp) remove(tmp);
+      if (staging) remove(staging);
     }
   }
 

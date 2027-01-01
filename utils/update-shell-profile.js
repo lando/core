@@ -23,11 +23,11 @@ module.exports = (file, updates = []) => {
     // get the content
     const content = read(file);
     // split into lines
-    const lines = trim(content.split('\n'));
+    const lines = trim(content.split(/\r?\n/));
 
     // loops through the updates and add/update as needed
     for (const [update, search] of updates) {
-      const index = lines.findIndex(line => line.includes(search) || line.includes(update));
+      const index = lines.findIndex(line => (search && line.includes(search)) || line.includes(update));
       if (index === -1) {
         lines.push(update);
       } else {

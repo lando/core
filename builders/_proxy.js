@@ -6,11 +6,19 @@ const _ = require('lodash');
 /*
  * Helper to get core proxy service
  */
-const getProxy = ({proxyCommand, proxyPassThru, proxyDomain, userConfRoot, version = 'unknown'} = {}) => {
+const getProxy = ({
+  proxyCommand,
+  proxyPassThru,
+  proxyDomain,
+  userConfRoot,
+  proxyConfigDir,
+  engineConfig,
+  version = 'unknown',
+} = {}) => {
   return {
     services: {
       proxy: {
-        image: 'traefik:2.11.31',
+        image: 'traefik:2.11.67',
         command: proxyCommand.join(' '),
         environment: {
           LANDO_APP_PROJECT: '_lando_',
@@ -21,9 +29,9 @@ const getProxy = ({proxyCommand, proxyPassThru, proxyDomain, userConfRoot, versi
         },
         networks: ['edge'],
         volumes: [
-          '/var/run/docker.sock:/var/run/docker.sock',
+          `${getDockerSocket(engineConfig)}:/var/run/docker.sock`,
           `${userConfRoot}/scripts/proxy-certs.sh:/scripts/100-proxy-certs`,
-          'proxy_config:/proxy_config',
+          `${proxyConfigDir}:/proxy_config`,
         ],
       },
     },
@@ -32,10 +40,18 @@ const getProxy = ({proxyCommand, proxyPassThru, proxyDomain, userConfRoot, versi
         driver: 'bridge',
       },
     },
-    volumes: {
-      proxy_config: {},
-    },
   };
+};
+
+/**
+ * @param {object} [engineConfig] The engine config
+ * @param {string} [platform] The host platform
+ * @return {string} The socket of the engine as the daemon sees it, engines in a VM have it at the default path
+ */
+const getDockerSocket = ({socketPath} = {}, platform = process.platform) => {
+  // everything else, like the sockets of Docker Desktop, Colima or Rancher Desktop, only leads into a VM
+  const isNative = platform === 'linux' && /^(\/var)?\/run\/|\/\.docker\/run\//.test(socketPath ?? '');
+  return isNative ? socketPath : '/var/run/docker.sock';
 };
 
 /*
@@ -57,6 +73,7 @@ const getPorts = (http, https, {proxyBindAddress = '127.0.0.1'} = {}) => ({
  * Build traefix proxis
  */
 module.exports = {
+  getDockerSocket,
   name: '_proxy',
   parent: '_landoutil',
   config: {

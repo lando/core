@@ -70,4 +70,20 @@ describe('yaml', () => {
       expect(file).to.equal('/tmp/test/file.yml');
     });
   });
+
+  describe('#dump imports', () => {
+    it('should only keep the tags of imported files when asked to', () => {
+      const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lando-yaml-'));
+      fs.writeFileSync(path.join(dir, 'secret.txt'), 'TOPSECRET');
+      fs.writeFileSync(path.join(dir, 'data.json'), '{"a": "INLINE"}');
+      fs.writeFileSync(path.join(dir, 'in.yml'), 'name: x\nenv: !load secret.txt\nmore: !import data.json\n');
+      const yaml = new Yaml();
+      const dump = options => fs.readFileSync(yaml.dump(path.join(dir, 'out.yml'), yaml.load(path.join(dir, 'in.yml')), options), 'utf8');
+      expect(dump()).to.include('TOPSECRET').and.include('INLINE');
+      const kept = dump({keepImports: true});
+      expect(kept).to.include('secret.txt').and.include('data.json').and.not.include('SECRET').and.not.include('INLINE');
+      expect(new Yaml().load(path.join(dir, 'out.yml')).env.toString()).to.equal('TOPSECRET');
+      fs.rmSync(dir, {recursive: true, force: true});
+    });
+  });
 });

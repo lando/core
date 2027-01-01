@@ -20,7 +20,7 @@ Test-Path "$env:ProgramFiles\\Docker\\Docker\\Docker Desktop.exe"
 & "$env:ProgramFiles\\Docker\\Docker\\resources\\bin\\docker.exe" --version
 
 # Should have installed Docker Compose
-Get-ChildItem -Path "$HOME/.lando/bin" -Filter "docker-compose-v2*" -Recurse | ForEach-Object { & $_.FullName version }
+Get-ChildItem -Path "$HOME/.lando/bin" -Filter "docker-compose-v5*" -Recurse | ForEach-Object { & $_.FullName version }
 
 # Should have created the Lando Development CA
 Test-Path "$HOME/.lando/certs/LandoCA.crt"

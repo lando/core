@@ -30,6 +30,11 @@ describe('extract-detach', () => {
     expect(result.cmd).to.eql(['echo', 'hello']);
   });
 
+  it('should not take the & of a user arg for a v4 shell command', () => {
+    const cmd = ['/etc/lando/exec.sh', '/bin/sh', '-c', 'curl -s "$@"', 'sh', 'http://x/?a=1&'];
+    expect(extractDetach(cmd)).to.eql({cmd, detach: false});
+  });
+
   it('should handle empty command array', () => {
     const result = extractDetach([]);
     expect(result.detach).to.be.false;
@@ -83,5 +88,11 @@ describe('extract-detach', () => {
     const result = extractDetach(['/bin/sh', '-c', 'sleep 100 &']);
     expect(result.detach).to.be.true;
     expect(result.cmd[2]).to.equal('sleep 100');
+  });
+
+  it('should detach a v4 shell command behind exec.sh', () => {
+    const result = extractDetach(['/etc/lando/exec.sh', '/bin/sh', '-c', 'sleep 100 "$@" &', 'sh', 'x']);
+    expect(result.detach).to.be.true;
+    expect(result.cmd).to.eql(['/etc/lando/exec.sh', '/bin/sh', '-c', 'sleep 100 "$@"', 'sh', 'x']);
   });
 });

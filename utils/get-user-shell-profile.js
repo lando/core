@@ -28,8 +28,9 @@ module.exports = (shell = require('./get-user-shell')()) => {
     case 'tcsh.exe':
       return path.join(os.homedir(), '.tcshrc');
     case 'powershell.exe':
-    case 'pswh':
-      return require('./get-pwsh-profile')();
+    case 'pwsh':
+    case 'pwsh.exe':
+      return require('./get-pwsh-profile')(shell);
     case 'zsh':
     case 'zsh.exe':
       return path.join(os.homedir(), '.zshrc');
