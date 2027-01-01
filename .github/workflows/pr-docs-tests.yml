@@ -34,7 +34,8 @@ jobs:
       - name: Run linter
         run: npm run lint
       - name: Test mvb
-        run: npm run docs:mvb
+        # downloads the released docs, which fails now and then
+        run: npm run docs:mvb || (sleep 30 && npm run docs:mvb)
       - name: Test build
         run: npm run docs:build
 

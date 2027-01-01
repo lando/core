@@ -37,14 +37,13 @@ jobs:
           - debug
           - envfile
           - entrypoint
-          # - environment
+          - environment
           - events
           - excludes
           - exec
           - experimental
           - healthcheck
           - host
-          # - hostnames
           - info
           - init-github
           - init-remote

@@ -1,10 +1,7 @@
 name: Setup macOS Tests
 
 on:
-  # pull_request:
-  push:
-    branches:
-      - SKIPFORNOW
+  pull_request:
 
 jobs:
   leia-tests:
@@ -19,7 +16,7 @@ jobs:
         node-version:
           - "24"
         os:
-          - macos-26
+          - macos-15
 
     steps:
       - name: Checkout code
