@@ -66,8 +66,8 @@ Place this `yaml` file in at `~/.lando/config.yml`. An example of a few things y
 
 ```yaml
 # Use a different docker daemon
-# NOTE: This is not officially supported and should be used only under the most
-# dire of circumstances
+# NOTE: Without engineConfig Lando follows DOCKER_HOST, DOCKER_CONTEXT and the
+# current docker context like the docker CLI does, so prefer those
 engineConfig:
   host: 127.0.0.1
   port: 4333

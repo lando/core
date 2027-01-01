@@ -2,6 +2,7 @@
 
 // Modules
 const _ = require('lodash');
+const quote = require('../utils/quote-shell-arg');
 const fs = require('fs');
 const getOctokit = require('../utils/get-octokit');
 const isDisabled = require('../utils/is-disabled');
@@ -168,7 +169,7 @@ module.exports = {
         );
       }
 
-      steps.push({name: 'clone-repo', cmd: `/helpers/get-remote-url.sh ${options['github-repo']}`, remove: true});
+      steps.push({name: 'clone-repo', cmd: `/helpers/get-remote-url.sh ${quote(options['github-repo'])}`, remove: true});
       if (!authDisabled) {
         steps.push({name: 'set-caches', func: (options, lando) => setCaches(options, lando)});
       }

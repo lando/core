@@ -39,6 +39,8 @@ const normalizePlugins = (plugins = [], baseDir = __dirname) => _(plugins)
   // @TODO: we need to figure out what the supported API for plugins should be, right now we ASSUME
   // it is a key/value pair where value is ONLY a string but we should probably support passing in objects as well
   .map((value, key) => {
+    // yaml reads a version like 1.2 as a number
+    value = String(value);
     // Try to figure out what the local path would be
     const pluginPath = path.isAbsolute(value) ? value : path.join(baseDir, value);
     // If SOMETHING exists at that path then assume its a local plugin
@@ -54,7 +56,8 @@ module.exports = files => _(files)
   .filter(source => exists(source) || exists(source.file))
   // If the file is just a string lets map it to an object
   .map(source => {
-    return _.isString(source) ? {file: source, data: yaml.load(fs.readFileSync(source)) || {}} : source;
+    if (!_.isString(source)) return source;
+    return {file: source, data: yaml.load(fs.readFileSync(source), {base: path.dirname(path.resolve(source))}) || {}};
   })
   // Add on the root directory for mapping purposes
   .map(source => _.merge({}, source, {root: path.dirname(source.file)}))

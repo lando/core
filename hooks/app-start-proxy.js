@@ -4,16 +4,16 @@ const _ = require('lodash');
 const hasher = require('object-hash');
 const merge = require('../utils/merge');
 const path = require('path');
+const withLock = require('../utils/with-lock');
 const parseUrl = require('../utils/parse-proxy-url');
-const url = require('url');
 
 /*
  * Helper to scanPorts
  */
-const scanPorts = (lando, status = {http: true, https: true}) => {
+const scanPorts = (lando, status = {http: true, https: true}, own = {}) => {
   return lando.Promise.all([
-    getFirstOpenPort(lando.scanUrls, lando.config.proxyScanHttp),
-    getFirstOpenPort(lando.scanUrls, lando.config.proxyScanHttps),
+    getFirstOpenPort(lando.scanUrls, lando.config.proxyScanHttp, own.http),
+    getFirstOpenPort(lando.scanUrls, lando.config.proxyScanHttps, own.https),
   ])
   // @TODO: below could live in utils and would be easy to test
   .then(results => ({http: results[0], https: results[1]}))
@@ -28,17 +28,22 @@ const scanPorts = (lando, status = {http: true, https: true}) => {
  * Helper to find the ports we need for the proxy
  */
 const findProxyPorts = (lando, status) => lando.Promise.try(() => {
-  if (_.some(_.values(status))) {
-    return scanPorts(lando, status).then(ports => _.merge(lando.config.proxyCurrentPorts, ports));
-  } else {
-    return lando.engine.list()
-    .filter(container => container.name === lando.config.proxyContainer)
-    .then(containers => _.isEmpty(containers) ? scanPorts(lando) : lando.config.proxyLastPorts);
-  }
+  return lando.engine.list()
+  .filter(container => container.name === lando.config.proxyContainer)
+  .then(containers => {
+    // the ports of our own running proxy look taken but are free to keep
+    const own = _.isEmpty(containers) ? undefined : lando.config.proxyLastPorts;
+    // nothing of ours holds a port, so check both of them
+    if (!own) return scanPorts(lando);
+    if (_.some(_.values(status))) {
+      return scanPorts(lando, status, own).then(ports => _.merge(lando.config.proxyCurrentPorts, ports));
+    }
+    return own;
+  });
 });
 
-const getFirstOpenPort = (scanner, urls = []) => scanner(urls, {max: 1, waitCodes: []})
-  .filter(url => url.status === false)
+const getFirstOpenPort = (scanner, urls = [], own) => scanner(urls, {max: 1, waitCodes: [], portsOnly: true})
+  .filter(url => url.status === false || (own && _.last(url.url.split(':')) === String(own)))
   .map(port => _.last(port.url.split(':')))
   .then(ports => ports[0]);
 
@@ -70,6 +75,14 @@ const getProxyRunner = (project, files) => ({
     noRecreate: false,
   },
 });
+
+/**
+ * Traefik prefers the longest rule, which would be the one with the wildcard.
+ *
+ * @param {object} rule The parsed proxy route
+ * @return {number} The priority of the router
+ */
+const getPriority = rule => getRule(rule).length + ((rule.hostname ?? rule.host).includes('*') ? 0 : 1000);
 
 /*
  * Helper to get the trafix rule
@@ -125,18 +138,18 @@ const normalizeRoutes = (services = {}) => Object.fromEntries(_.map(services, (r
 
     // if hostname does not start with http:// or https:// then prepend http
     // @TODO: does this allow for protocol selection down the road?
-    if (!route.hostname.startsWith('http://') || !route.hostname.startsWith('https://')) {
+    if (!route.hostname.startsWith('http://') && !route.hostname.startsWith('https://')) {
       route.hostname = `http://${route.hostname}`;
     }
 
     // at this point we should be able to parse the hostname
     // @TODO: do we need to try/catch this?
-    // @NOTE: lets hold off on URL.parse until more people reliable have a node20 ready cli
-    // const {hostname, port, pathname} = URL.parse(route.hostname);
-    const {hostname, port, pathname} = url.parse(route.hostname);
+    const {hostname, port, pathname} = new URL(route.hostname);
+    // URL drops the default port of a scheme, eg https://host:443 still means container port 443
+    const explicitPort = route.hostname.match(/^https?:\/\/[^/]+:(\d+)/)?.[1];
 
     // and rebase the whole thing
-    route = merge({}, [defaults, {port: _.isNil(port) ? '80' : port, pathname}, route, {hostname}], ['merge:key', 'replace']);
+    route = merge({}, [defaults, {port: port || explicitPort || '80', pathname}, route, {hostname}], ['merge:key', 'replace']);
 
     // wildcard replacement back
     route.hostname = route.hostname.replace(/__wildcard__/g, '*');
@@ -190,7 +203,7 @@ const parseRoutes = (service, urls = [], sslReady, labels = {}) => {
     rule.middlewares.push({name: 'lando', key: 'headers.customrequestheaders.X-Lando', value: 'on'});
 
     // Add in any path stripping middleware we need it
-    if (rule.pathname.length > 1) {
+    if (rule.pathname.length > 1 && _.get(rule, 'stripPrefix', true)) {
       rule.middlewares.push({name: 'stripprefix', key: 'stripprefix.prefixes', value: rule.pathname});
     }
 
@@ -211,6 +224,7 @@ const parseRoutes = (service, urls = [], sslReady, labels = {}) => {
     labels[`traefik.http.services.${rule.id}-service.loadbalancer.server.port`] = rule.port;
     // Set the route rules
     labels[`traefik.http.routers.${rule.id}.rule`] = getRule(rule);
+    labels[`traefik.http.routers.${rule.id}.priority`] = getPriority(rule);
     // Set none secure middlewares
     labels[`traefik.http.routers.${rule.id}.middlewares`] = _(_.map(rule.middlewares, 'name'))
       .filter(name => !_.endsWith(name, '-secured'))
@@ -224,6 +238,7 @@ const parseRoutes = (service, urls = [], sslReady, labels = {}) => {
       labels[`traefik.http.routers.${rule.id}-secured.entrypoints`] = 'https';
       labels[`traefik.http.routers.${rule.id}-secured.service`] = `${rule.id}-secured-service`;
       labels[`traefik.http.routers.${rule.id}-secured.rule`] = getRule(rule);
+      labels[`traefik.http.routers.${rule.id}-secured.priority`] = getPriority(rule);
       labels[`traefik.http.routers.${rule.id}-secured.tls`] = true;
       labels[`traefik.http.routers.${rule.id}-secured.middlewares`] = _.map(rule.middlewares, 'name').join(',');
       labels[`traefik.http.services.${rule.id}-secured-service.loadbalancer.server.port`] = rule.port;
@@ -236,6 +251,45 @@ const parseRoutes = (service, urls = [], sslReady, labels = {}) => {
   return labels;
 };
 
+/**
+ * Starts the proxy on the first open ports.
+ *
+ * @param {object} app The app that needs the proxy
+ * @param {object} lando The lando instance
+ * @return {Promise<{http: string, https: string}>} The ports of the proxy
+ */
+const startProxy = async (app, lando) => {
+  // Another app may have started the proxy since we loaded the config
+  lando.config.proxyLastPorts = lando.cache.get(lando.config.proxyCache);
+  // Determine what ports we need to discover
+  const protocolStatus = needsProtocolScan(lando.config.proxyCurrentPorts, lando.config.proxyLastPorts);
+  // And then discover!
+  return findProxyPorts(lando, protocolStatus).then(ports => {
+    // Fail immediately with a warning if we dont have the ports we need
+    if (_.isEmpty(ports.http) || _.isEmpty(ports.https)) {
+      const allPorts = getAllPorts(_.isEmpty(ports.http), _.isEmpty(ports.https), lando.config);
+      return Promise.reject(new Error(`Lando could not detect an open port amongst: ${allPorts}`));
+    }
+
+    for (const [port, fallback] of [[lando.config.proxyHttpPort, ports.http], [lando.config.proxyHttpsPort, ports.https]]) {
+      if (String(port) === String(fallback)) continue;
+      const owner = require('../utils/get-port-owner')(port);
+      app.addMessage(require('../messages/proxy-port-fallback-warning')(port, fallback, owner));
+    }
+
+    // Build the proxy
+    const LandoProxy = lando.factory.get('_proxy');
+    const proxyData = new LandoProxy(ports.http, ports.https, lando.config);
+    const proxyFiles = lando.utils.dumpComposeData(proxyData, path.join(lando.config.userConfRoot, 'proxy'));
+
+    // Start the proxy
+    return lando.engine.start(getProxyRunner(lando.config.proxyName, proxyFiles)).then(() => {
+      lando.cache.set(lando.config.proxyCache, ports, {persist: true});
+      return ports;
+    });
+  });
+};
+
 module.exports = async (app, lando) => {
   // Only do things if the proxy is enabled
   if (lando.config.proxy === 'ON' && (!_.isEmpty(app.config.proxy) || !_.isEmpty(app.config.recipe))) {
@@ -245,27 +299,9 @@ module.exports = async (app, lando) => {
       'proxy._lando_.internal',
     ]});
 
-    // Determine what ports we need to discover
-    const protocolStatus = needsProtocolScan(lando.config.proxyCurrentPorts, lando.config.proxyLastPorts);
-    // And then discover!
-    return findProxyPorts(lando, protocolStatus).then(ports => {
-      // Fail immediately with a warning if we dont have the ports we need
-      if (_.isEmpty(ports.http) || _.isEmpty(ports.https)) {
-        const allPorts = getAllPorts(_.isEmpty(ports.http), _.isEmpty(ports.https), lando.config);
-        return Promise.reject(`Lando could not detect an open port amongst: ${allPorts}`);
-      }
-
-      // Build the proxy
-      const LandoProxy = lando.factory.get('_proxy');
-      const proxyData = new LandoProxy(ports.http, ports.https, lando.config);
-      const proxyFiles = lando.utils.dumpComposeData(proxyData, path.join(lando.config.userConfRoot, 'proxy'));
-
-      // Start the proxy
-      return lando.engine.start(getProxyRunner(lando.config.proxyName, proxyFiles)).then(() => {
-        lando.cache.set(lando.config.proxyCache, ports, {persist: true});
-        return ports;
-      });
-    })
+    // a parallel start of another app would create the same proxy or see its ports as taken
+    const lock = path.join(lando.config.userConfRoot, 'cache', 'proxy-start.lock');
+    return lando.Promise.resolve(withLock(lock, () => startProxy(app, lando), {wait: 10 * 60 * 1000}))
 
     // Parse the proxy config to get traefix labels
     .then(() => {
@@ -281,10 +317,9 @@ module.exports = async (app, lando) => {
       }
 
       // Get list of services that *should* have certs for SSL
-      const sslReady = _(_.get(app, 'config.services', []))
-        .map((data, name) => _.merge({}, data, {name}))
-        .filter(data => data.ssl)
-        .map(data => data.name)
+      const sslReady = _(app.info)
+        .filter(data => data?.hasCerts)
+        .map(data => data.service)
         .value();
 
       // Make sure we augment ssl ready if we have served by candidates
@@ -323,29 +358,29 @@ module.exports = async (app, lando) => {
       service.labels['traefik.enable'] = true;
       service.labels['traefik.docker.network'] = lando.config.proxyNet;
       service.environment.LANDO_PROXY_PASSTHRU = _.toString(lando.config.proxyPassThru);
-      const proxyVolume = `${lando.config.proxyName}_proxy_config`;
       return {
         services: _.set({}, service.name, {
           networks: {'lando_proxyedge': {}},
           labels: service.labels,
           environment: service.environment,
           volumes: [
-            `${proxyVolume}:/proxy_config`,
+            `${lando.config.proxyConfigDir}:/proxy_config`,
             `${lando.config.userConfRoot}/scripts/proxy-certs.sh:/scripts/100-proxy-certs`,
           ],
         }),
         networks: {'lando_proxyedge': {name: lando.config.proxyNet, external: true}},
-        volumes: _.set({}, proxyVolume, {external: true}),
       };
     })
 
     // Add to our app
     // @NOTE: we can't add this in the normal way since this happens AFTER our app
     // has been initialized
-    .then(result => {
+    .then(async result => {
       app.add(new app.ComposeService('proxy', {}, ...result));
       app.compose = lando.utils.dumpComposeData(app.composeData, app._dir);
       app.log.debug('app now has proxy compose files', app.compose);
+      // redump the combined file so it also has the proxy stuff
+      await lando.utils.dumpComposeConfig(app.engine, app.compose, app.project, app._dir, app.log);
     })
 
     // Warn the user if this fails
@@ -355,3 +390,8 @@ module.exports = async (app, lando) => {
     });
   }
 };
+
+module.exports.getPriority = getPriority;
+module.exports.findProxyPorts = findProxyPorts;
+module.exports.needsProtocolScan = needsProtocolScan;
+module.exports.normalizeRoutes = normalizeRoutes;

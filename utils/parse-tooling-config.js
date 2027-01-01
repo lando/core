@@ -73,8 +73,18 @@ const parseCommand = (cmd, service, sapis) => {
   };
 };
 
-// adds required methods to ensure the lando v3 debugger can be injected into v4 things
-module.exports = (cmd, service, options = {}, answers = {}, sapis = {}) => _(cmd)
+/**
+ * Turns the cmd entries of a tooling command into run configs with service, command and args resolved.
+ *
+ * @param {Array<string|string[]|object>} cmd The commands
+ * @param {string} service The default service
+ * @param {string} name The tooling command
+ * @param {object} [options] The tooling options
+ * @param {object} [answers] The parsed answers
+ * @param {Object<string, number>} [sapis] Map of service name to service api
+ * @return {Array<{command: string[], service: string}>} The command configs
+ */
+module.exports = (cmd, service, name, options = {}, answers = {}, sapis = {}) => _(cmd)
   // Put into an object so we can handle "multi-service" tooling
   .map(cmd => parseCommand(cmd, service, sapis))
   // Handle dynamic services

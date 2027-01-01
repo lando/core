@@ -1,0 +1,4 @@
+nativeSsh: true
+keys:
+  - mykey
+  - mykey2
