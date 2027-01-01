@@ -1,5 +1,11 @@
 ## {{ UNRELEASED_VERSION }} - [{{ UNRELEASED_DATE }}]({{ UNRELEASED_LINK }})
 
+* Added `loadNpmrcForPluginAuth` to use the registry credentials from `~/.npmrc` for plugins
+* Fixed `lando plugin-login` not saving logins without a scope, tokens that contain `=` and registries with a path
+* Fixed plugins, downloads and Lando updates replacing a working version with an incomplete one
+* Fixed `lando plugin-remove` deleting a local checkout that is only referenced in the config
+* Fixed downloads not verifying TLS certificates
+
 ## v3.27.0 - [December 19, 2026](https://github.com/lando/core/releases/tag/v3.27.0)
 
 * Added the Upsun plugin to default setup and bundled installations [#514](https://github.com/lando/core/pull/514)
