@@ -34,7 +34,7 @@ lando exec l337-cli -- env | grep LANDO_LOAD_KEYS | grep true
 cp -f .lando.local.yml.nokeys .lando.local.yml
 lando rebuild -y
 lando exec cli -- env | grep LANDO_LOAD_KEYS | grep false
-lando exec cli -- cat /etc/ssh/ssh_config | grep "/user/.ssh" || echo "$?" | grep 1
+if lando exec cli -- cat /etc/ssh/ssh_config | grep "/user/.ssh"; then exit 1; fi
 
 # Should load only user keys specified by user in a Landofile
 cp -f .lando.local.yml.thesekeys .lando.local.yml
@@ -42,13 +42,13 @@ lando rebuild -y
 lando exec thesekeys -- env | grep LANDO_LOAD_KEYS | grep "mykey mykey2"
 lando exec thesekeys -- cat /etc/ssh/ssh_config | grep "/lando_keys/mykey"
 lando exec thesekeys -- cat /etc/ssh/ssh_config | grep "/lando_keys/mykey2"
-lando exec thesekeys -- cat /etc/ssh/ssh_config | grep "/lando_keys/mykey3" || echo "$?" | grep 1
+if lando exec thesekeys -- cat /etc/ssh/ssh_config | grep "/lando_keys/mykey3"; then exit 1; fi
 
 # Should keep host key checking and use the known_hosts of the host if nativeSsh is set
 cp -f .lando.local.yml.native .lando.local.yml
 lando rebuild -y
 lando exec cli -- env | grep LANDO_NATIVE_SSH | grep true
-lando exec cli -- cat /etc/ssh/ssh_config | grep StrictHostKeyChecking || echo "$?" | grep 1
+if lando exec cli -- cat /etc/ssh/ssh_config | grep StrictHostKeyChecking; then exit 1; fi
 lando exec cli -- ssh -G example.com | grep "stricthostkeychecking ask"
 lando exec thesekeys -- test -f /var/www/.ssh/mykey
 lando exec thesekeys -- test ! -L /var/www/.ssh/mykey

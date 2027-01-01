@@ -106,7 +106,7 @@ lando workdir | grep /tmp
 # Should not track host if working dir is used
 cd folder
 lando workdir | grep "/tmp"
-lando workdir | grep /tmp/folder || echo "$?" | grep 1
+if lando workdir | grep /tmp/folder; then exit 1; fi
 
 # Should use /app as the default appMount for v3 services
 lando exec web -- pwd | grep /app
@@ -147,7 +147,7 @@ lando l4env | grep LANDO_ENVIRONMENT | grep loaded
 lando dynamic --service lando4 | grep LANDO_ENVIRONMENT | grep loaded
 
 # Should honor --debug on v4
-lando l4env -- env | grep "LANDO_DEBUG=--debug" || echo $? || echo 1
+if lando l4env -- env | grep "LANDO_DEBUG=--debug"; then exit 1; fi
 lando l4env --debug -- env | grep LANDO_DEBUG=--debug
 
 # Should background commands with line ending ampersands

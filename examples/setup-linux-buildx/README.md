@@ -28,6 +28,6 @@ sudo rm -f /usr/libexec/docker/cli-plugins/docker-buildx
 # Should be able to run lando setup and have it reinstall buildx
 lando setup -y --skip-common-plugins
 
-# Should have buildx installed again
-docker buildx version
+# Should have the default version of buildx installed
+docker buildx version | grep "v$(lando config --path setup.buildx --format json | tr -d '"')"
 ```

@@ -40,8 +40,8 @@ lando exec web3 -- env | grep LANDO_SERVICE_CERT | grep /certs/cert.crt
 lando exec web3 -- env | grep LANDO_SERVICE_KEY | grep /certs/cert.key
 lando exec web4 -- env | grep LANDO_SERVICE_CERT | grep /frank/cert.crt
 lando exec web4 -- env | grep LANDO_SERVICE_KEY | grep /bob/key.key
-lando exec web5 -- env | grep LANDO_SERVICE_CERT || echo $? | grep 1
-lando exec web5 -- env | grep LANDO_SERVICE_KEY || echo $? | grep 1
+if lando exec web5 -- env | grep LANDO_SERVICE_CERT; then exit 1; fi
+if lando exec web5 -- env | grep LANDO_SERVICE_KEY; then exit 1; fi
 
 # Should have certs and ancillary files in the correct places
 lando exec web -- bash -c "cat \"\$LANDO_SERVICE_CERT\""
@@ -72,7 +72,7 @@ lando exec web4 -- cat /etc/lando/certs/cert.crt
 lando exec web4 -- cat /etc/lando/certs/cert.key
 
 # Should not generate certs if certs is disable-y
-lando exec web5 -- ls -lsa /etc/lando/certs || echo $? | grep 2
+lando exec web5 -- test ! -e /etc/lando/certs
 
 # Should have the correct cert issuer
 lando certinfo | grep Issuer | grep "Lando Development CA"

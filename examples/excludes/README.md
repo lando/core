@@ -24,7 +24,7 @@ lando exec defaults -- stat /app/excludes/file1
 
 # Should not exclude in v4 services
 lando exec defaults-v4 -- stat /usr/share/nginx/html/excludes/file1
-docker inspect --format '{{ range .Mounts }}{{ if and (eq .Type "volume") (eq .Name "excludes_exclude_excludes") }}{{ printf "%+v\n" . }}{{ end }}{{ end }}' excludes_defaults-v4_1 | grep "Destination:/app/excludes" || echo $? | grep 1
+if docker inspect --format '{{ range .Mounts }}{{ if and (eq .Type "volume") (eq .Name "excludes_exclude_excludes") }}{{ printf "%+v\n" . }}{{ end }}{{ end }}' excludes_defaults-v4_1 | grep "Destination:/app/excludes"; then exit 1; fi
 ```
 
 ## Destroy tests

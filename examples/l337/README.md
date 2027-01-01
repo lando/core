@@ -136,7 +136,7 @@ lando ssh --service image-6 --command "pwd" | grep /usr/share/nginx/html
 
 # should correctly mount read-only volumes
 lando ssh --command "test -r /file-ro"
-lando ssh --command "test -w /file-ro" || echo $? | grep 1
+lando ssh --command "test ! -w /file-ro"
 
 # should handle all context options correctly
 lando stat /folder
@@ -148,7 +148,7 @@ lando stat /thing/more-stuff
 lando stat /file2
 lando stat /file3
 lando stat /tmp/file4
-lando stat /file4 || echo $? | grep 1
+if lando stat /file4; then exit 1; fi
 lando stat /tmp/stuff/file5
 lando stat /file6
 lando stat /images/nginx/Dockerfile

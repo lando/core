@@ -16,14 +16,16 @@ lando plugin-add "@lando/core@file:../.."
 lando setup -y --skip-networking --skip-common-plugins
 
 # Should have installed Docker Desktop
-Test-Path "$env:ProgramFiles\\Docker\\Docker\\Docker Desktop.exe"
+if (!(Test-Path "$env:ProgramFiles\\Docker\\Docker\\Docker Desktop.exe")) { throw "Docker Desktop is missing" }
 & "$env:ProgramFiles\\Docker\\Docker\\resources\\bin\\docker.exe" --version
 
 # Should have installed Docker Compose
-Get-ChildItem -Path "$HOME/.lando/bin" -Filter "docker-compose-v5*" -Recurse | ForEach-Object { & $_.FullName version }
+$version = (lando config --path orchestratorVersion --format json) -replace '"', ''
+$actual = & "$HOME/.lando/bin/docker-compose-v$version.exe" version
+if ("$actual" -notlike "*v$version*") { throw "Expected Docker Compose $version, got: $actual" }
 
 # Should have created the Lando Development CA
-Test-Path "$HOME/.lando/certs/LandoCA.crt"
+if (!(Test-Path "$HOME/.lando/certs/LandoCA.crt")) { throw "The Lando Development CA is missing" }
 
 # Should have installed the Lando Development CA
 certutil -store Root | findstr /C:"Lando Development CA"

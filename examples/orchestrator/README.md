@@ -31,6 +31,17 @@ LANDO_ORCHESTRATOR_VERSION="2.19.1" lando config --path orchestratorVersion --fo
 LANDO_ORCHESTRATOR_VERSION="2.19.1" lando start
 LANDO_ORCHESTRATOR_VERSION="2.19.1" lando start -vvv 2>&1 | grep ".lando/bin/docker-compose-v2.19.1"
 
+# Should keep the data of an app when the version of docker compose changes
+LANDO_ORCHESTRATOR_VERSION="2.19.1" lando rebuild -y
+LANDO_ORCHESTRATOR_VERSION="2.19.1" lando exec appserver --user root -- sh -c "echo make-it-so > /data/captain"
+lando start
+lando exec appserver -- cat /data/captain | grep make-it-so
+lando rebuild -y
+lando exec appserver -- cat /data/captain | grep make-it-so
+LANDO_ORCHESTRATOR_VERSION="2.19.1" lando rebuild -y
+LANDO_ORCHESTRATOR_VERSION="2.19.1" lando exec appserver -- cat /data/captain | grep make-it-so
+docker volume ls --quiet --filter label=com.docker.compose.project=landoorchestrator --filter label=com.docker.compose.volume=data | wc -l | grep -w 1
+
 # Should use a system fallback or automatically download the default compose when version is bogus
 LANDO_ORCHESTRATOR_VERSION="UHNO" lando start -vvv 2>&1 | grep -E "/usr/local/bin/docker-compose|.lando/bin/docker-compose"
 

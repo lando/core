@@ -29,7 +29,7 @@ lando --channel stable
 lando config | grep "channel" | grep "stable"
 
 # Should not allow bogus release channels
-lando --channel orange || echo $? | grep 1
+if lando --channel orange; then exit 1; fi
 ```
 
 ## Destroy tests

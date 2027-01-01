@@ -6,6 +6,10 @@ services:
     services:
       image: php:8.2-fpm
       command: docker-php-entrypoint sleep infinity
+      volumes:
+        - data:/data
+    volumes:
+      data: {}
 
 plugins:
   "@lando/core": ../..
