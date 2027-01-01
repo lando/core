@@ -15,12 +15,14 @@ module.exports = async (app, lando) => {
     return landonet.disconnect({Container: container.id, Force: true})
     // Only throw non not connected errors
     .catch(error => {
-      if (!_.includes(error.message, 'is not connected to network')) throw error;
+      if (!/is not connected to (the )?network/.test(error.message)) throw error;
     })
     // Connect
-    .then(() => {
-      landonet.connect({Container: container.id, EndpointConfig: {Aliases: [internalAlias]}});
-      app.log.debug('connected %s to the landonet', container.name);
-    });
+    // a parallel start of another app can connect the same container first
+    .then(() => landonet.connect({Container: container.id, EndpointConfig: {Aliases: [internalAlias]}}))
+    .catch(error => {
+      if (!_.includes(error.message, 'already exists')) throw error;
+    })
+    .then(() => app.log.debug('connected %s to the landonet', container.name));
   });
 };
