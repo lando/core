@@ -23,6 +23,8 @@ module.exports = (config, cache, events, log, shell, id) => {
     orchestratorVersion,
     config.userConfRoot,
   );
-  const compose = (cmd, datum) => dc(shell, orchestratorBin, cmd, datum);
+  const compose = (cmd, datum) => dc(shell, orchestratorBin, cmd, config.ci && cmd === 'start'
+    ? {...datum, opts: {quietPull: true, ...datum.opts}}
+    : datum);
   return new Engine(daemon, docker, compose, config);
 };

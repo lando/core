@@ -3,12 +3,18 @@
 const fs = require('fs');
 const path = require('path');
 
+// parses the short syntax into the long one, an invalid short syntax yields nothing
+const parse = volume => {
+  if (typeof volume !== 'string') return volume ?? {};
+  const [source, target, ...rest] = volume.split(':');
+  return rest.length > 1 ? {} : {source, target};
+};
+
 // checks to see if dir is being mounted
 module.exports = (dir, volumes = []) => volumes
-  // filter out non string bind mounts
-  .filter(volume => volume.split(':').length === 2 || volume.split(':').length === 3)
-  // parse into object format
-  .map(volume => ({source: volume.split(':')[0], target: volume.split(':')[1]}))
+  .map(parse)
+  // filter out volumes without a source or target
+  .filter(volume => typeof volume.source === 'string' && typeof volume.target === 'string')
   // translate relative paths
   .map(volume => ({
     source: !path.isAbsolute(volume.source) ? path.resolve(dir, volume.source) : volume.source,

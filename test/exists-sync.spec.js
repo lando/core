@@ -31,10 +31,15 @@ const runStrict = code => execFileSync(process.execPath, ['--throw-deprecation',
 });
 
 describe('exists-sync', () => {
-  const realFile = path.join(os.tmpdir(), 'lando-exists-sync-test.txt');
+  let dir;
+  let realFile;
 
-  before(() => fs.writeFileSync(realFile, 'lando'));
-  after(() => fs.rmSync(realFile, {force: true}));
+  before(() => {
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lando-exists-sync-'));
+    realFile = path.join(dir, 'real.txt');
+    fs.writeFileSync(realFile, 'lando');
+  });
+  after(() => fs.rmSync(dir, {recursive: true, force: true}));
 
   it('should return false for non path-like values instead of throwing or warning', () => {
     const invalids = [undefined, null, {}, {file: '/tmp'}, [], ['/tmp'], 42, true, false, NaN, () => {}];
@@ -48,7 +53,7 @@ describe('exists-sync', () => {
     expect(exists(Buffer.from(realFile))).to.equal(true);
     expect(exists(new URL(`file://${realFile}`))).to.equal(true);
 
-    const missing = path.join(os.tmpdir(), 'lando-exists-sync-nope.txt');
+    const missing = path.join(dir, 'nope.txt');
     expect(exists(missing)).to.equal(false);
     expect(exists(Buffer.from(missing))).to.equal(false);
     expect(exists(new URL(`file://${missing}`))).to.equal(false);

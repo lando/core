@@ -8,25 +8,27 @@ const os = require('os');
 const getBuildEngineVersion = (platform = process.landoPlatform ?? process.platform) => {
   switch (platform) {
     case 'darwin':
-      return '4.85.0';
+      return '4.103.0';
     case 'linux':
-      return '29.6.2';
+      return '29.10.2';
     case 'win32':
-      return '4.85.0';
+      return '4.103.0';
     case 'wsl':
-      return '4.85.0';
+      return '4.103.0';
   }
 };
 
 // Default config
 const defaultConfig = options => ({
   orchestratorSeparator: '_',
-  orchestratorVersion: '2.40.3',
+  orchestratorVersion: '5.8.1',
   configSources: [],
   coreBase: path.resolve(__dirname, '..'),
   disablePlugins: [],
   dockerBin: require('../utils/get-docker-x')(),
   dockerBinDir: require('../utils/get-docker-bin-path')(),
+  // most ci services set CI=true, set LANDO_CI to override
+  ci: Boolean(process.env.CI) && process.env.CI !== 'false',
   env: process.env,
   home: os.homedir(),
   isArmed: _.includes(['arm64', 'aarch64'], process.arch),
@@ -50,7 +52,7 @@ const defaultConfig = options => ({
   // @TODO: orchestrator works a bit differently because it predates lando.setup() we set it elsewhere
   setup: {
     buildEngine: getBuildEngineVersion(process.landoPlatform ?? process.platform),
-    buildx: '0.30.1',
+    buildx: '0.39.1',
     buildEngineAcceptLicense: !require('is-interactive')(),
     commonPlugins: {
       '@lando/acquia': 'latest',

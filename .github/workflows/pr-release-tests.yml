@@ -19,7 +19,7 @@ jobs:
     with:
       arch: ${{ matrix.arch }}
       filename: lando-${{ matrix.os }}-${{ matrix.arch }}-${{ github.sha }}
-      node-version: "20"
+      node-version: "24"
       os: ${{ matrix.os }}
       version: dev
 
@@ -33,7 +33,7 @@ jobs:
       show: true
 
   release:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     needs:
       - verify
     steps:
@@ -53,7 +53,7 @@ jobs:
           retention-days: 1
 
   npm:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     needs:
       - release
     env:
@@ -61,7 +61,7 @@ jobs:
     strategy:
       matrix:
         node-version:
-          - '20'
+          - '24'
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
@@ -84,4 +84,4 @@ jobs:
           sync: false
           lando-plugin: true
       - name: Publish to npm dryrun
-        run: npm publish --access public --dry-run
+        run: npm publish --access public --tag edge --dry-run

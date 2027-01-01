@@ -14,7 +14,7 @@ lando plugin-add "@lando/core@file:../.."
 
 # Should be able to uninstall docker desktop succesfully
 brew uninstall --force --ignore-dependencies docker-desktop
-brew list --versions docker-desktop || echo $? | grep 1
+if brew list --versions docker-desktop; then exit 1; fi
 
 # Should be able to run lando setup
 lando setup -y --skip-networking --skip-common-plugins
@@ -22,9 +22,10 @@ lando setup -y --skip-networking --skip-common-plugins
 # Should have installed Docker Desktop
 stat /Applications/Docker.app
 docker --version
+defaults read /Applications/Docker.app/Contents/Info.plist CFBundleShortVersionString | grep -Fx "$(lando config --path setup.buildEngine --format json | tr -d '"')"
 
 # Should have installed Docker Compose
-find ~/.lando/bin -type f -name 'docker-compose-v2*' -exec {} version \;
+"$HOME/.lando/bin/docker-compose-v$(lando config --path orchestratorVersion --format json | tr -d '"')" version | grep "v$(lando config --path orchestratorVersion --format json | tr -d '"')"
 
 # Should have created the Lando Development CA
 stat ~/.lando/certs/LandoCA.crt

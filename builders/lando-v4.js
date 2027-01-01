@@ -365,7 +365,7 @@ module.exports = {
       // if the proxy is on then set the package
       if (lando.config?.proxy === 'ON') {
         this.packages.proxy = {
-          volume: `${lando.config.proxyName}_proxy_config`,
+          configDir: lando.config.proxyConfigDir,
           domains: require('../packages/proxy/get-proxy-hostnames')(app?.config?.proxy?.[id] ?? []),
         };
       }
@@ -436,7 +436,7 @@ module.exports = {
       // add it all 2getha
       this.addLandoServiceData({
         environment,
-        extra_hosts: ['host.lando.internal:host-gateway'],
+        extra_hosts: require('../utils/get-host-lando-internal-hosts')(lando),
         labels,
         logging: {driver: 'json-file', options: {'max-file': '3', 'max-size': '10m'}},
         networks: {[this.network]: {aliases: this.hostnames}},
@@ -608,7 +608,7 @@ module.exports = {
       // parse command
       const parseCommand = command => {
         if (!command) return [];
-        return typeof command === 'string' ? require('string-argv')(command) : command;
+        return typeof command === 'string' ? require('string-argv').parseArgsStringToArgv(command) : command;
       };
 
       // add command wrapper to image

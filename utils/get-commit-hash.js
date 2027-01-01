@@ -18,6 +18,15 @@ module.exports = (dir, {
     const parts = contents.split('ref: ');
     const ref = parts[1] ? parts[1] : 'HEAD';
     refFile = path.join(gitBase, ref);
+
+    // git gc moves refs into packed-refs
+    if (!fs.existsSync(refFile)) {
+      const packedRefs = path.join(gitBase, 'packed-refs');
+      const packed = fs.existsSync(packedRefs) ? fs.readFileSync(packedRefs, {encoding: 'utf-8'}) : '';
+      const line = packed.split('\n').find(line => line.trim().endsWith(` ${ref}`));
+      if (!line) return false;
+      return short ? line.slice(0, 7) : line.split(' ')[0];
+    }
   }
 
   // get the commit

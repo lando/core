@@ -20,10 +20,10 @@ Run the following commands to verify things work as expected
 
 ```bash
 # Should run debug messages on stderr
-lando info -v | grep INFO || echo $? | grep 1
-lando info -vv | grep VERBOSE || echo $? | grep 1
-lando info -vvv | grep DEBUG || echo $? | grep 1
-lando info -vvvv | grep SILLY || echo $? | grep 1
+if lando info -v | grep INFO; then exit 1; fi
+if lando info -vv | grep VERBOSE; then exit 1; fi
+if lando info -vvv | grep DEBUG; then exit 1; fi
+if lando info -vvvv | grep SILLY; then exit 1; fi
 
 # Should run all log levels on stderr
 lando info -v 2>&1 | grep lando | grep + | grep ms

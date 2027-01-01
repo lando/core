@@ -15,6 +15,14 @@ const parseLandofileConfig = (config = {}) => ({
   landoFile: true,
 });
 
+// the first call sees the DOCKER_ vars of the user, later calls only the ones Lando exported itself
+let userDockerEnv;
+let resolvedEngineConfig;
+
+/**
+ * @param {object} options the bootstrap config, e.g. lando.config on a reload
+ * @return {object} the full lando config
+ */
 module.exports = options => {
   // Modules
   const hasher = require('object-hash');
@@ -61,14 +69,23 @@ module.exports = options => {
   // Add some final computed properties to the config
   config.instance = hasher(config.userConfRoot);
 
-  // Strip all DOCKER_ envars
+  // Resolve the engine from the DOCKER_ envvars before stripping them, only the resolved connection gets exported again
+  userDockerEnv ??= _.pickBy(process.env, (value, key) => _.startsWith(key, 'DOCKER_'));
   config.env = stripEnv('DOCKER_');
-  // Set up the default engine config if needed
-  config.engineConfig = getEngineConfig(config);
-  // Strip all COMPOSE_ envvars
-  config.env = stripEnv('COMPOSE_');
+  // compose and buildx read registry credentials and cli plugins from it
+  if (userDockerEnv.DOCKER_CONFIG) config.env.DOCKER_CONFIG = userDockerEnv.DOCKER_CONFIG;
+  // resolve again when reloaded with the engine resolved before, lando setup may have installed docker since
+  const engineConfig = resolvedEngineConfig && _.isEqual(options.engineConfig, resolvedEngineConfig) ? {} : config.engineConfig;
+  config.engineConfig = getEngineConfig({...config, engineConfig, dockerEnv: userDockerEnv});
+  resolvedEngineConfig = _.isEmpty(engineConfig) ? config.engineConfig : undefined;
   // Disable docker CLI_HINTS
   config.env.DOCKER_CLI_HINTS = false;
+  // animated progress turns into unreadable logs in ci
+  if (config.ci) {
+    config.env.COMPOSE_PROGRESS ??= 'plain';
+    config.env.BUILDKIT_PROGRESS ??= 'plain';
+    config.nativeSsh ??= true;
+  }
 
   // if composeBin is set and orchestratorBin is not set then set one to the other
   if (config.composeBin && !config.orchestratorBin) config.orchestratorBin = config.composeBin;

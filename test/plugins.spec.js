@@ -15,6 +15,8 @@ chai.should();
 const os = require('os');
 const path = require('path');
 const Plugins = require('./../lib/plugins');
+// lib/plugins requires this on first use, when mock-fs already hides it
+require('./../utils/get-subdir-files');
 
 const testPlugin = path.resolve(__dirname, '..', 'examples', 'plugins', 'test-plugin-2', 'index.js');
 const searchDirs = [
@@ -178,7 +180,7 @@ describe('plugins', () => {
     it('should use the plugin from the last location it finds it', () => {
       const plugins = new Plugins();
       const find = plugins.find(searchDirs);
-      find[0].dir.should.match(/dir3\/plugins\/test$/);
+      find[0].dir.should.match(/dir3[\\/]plugins[\\/]test$/);
     });
 
     it('should push a plugin to the plugin registry after it is loaded', () => {

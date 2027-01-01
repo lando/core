@@ -12,6 +12,15 @@ const getDockerDesktopBin = require('../utils/get-docker-desktop-x');
  * @param {Object} options - Options passed to the setup command
  * @return {Promise<void>}
  */
+/**
+ * The versions cache can be gone, but only the networks of the first version are not internal.
+ *
+ * @param {{Internal: boolean}} network The inspect data of the network
+ * @param {{networking: number}} versions The cached versions
+ * @return {boolean} Whether the network does not need the upgrade
+ */
+const isCurrent = (network, versions) => network.Internal === true || versions.networking > 1;
+
 module.exports = async (lando, options) => {
   const debug = require('../utils/debug-shim')(lando.log);
 
@@ -39,14 +48,13 @@ module.exports = async (lando, options) => {
       if (lando.engine.dockerInstalled === false) return false;
 
       // we also want to do an additional check on docker-destkop
-      if (lando.config.os.landoPlatform !== 'linux' && !fs.existsSync(getDockerDesktopBin())) return false;
+      if (!['linux', 'wsl'].includes(lando.config.os.landoPlatform) && !fs.existsSync(getDockerDesktopBin())) return false;
 
       // otherwise attempt to sus things out
       try {
         await lando.engine.daemon.up({max: 10, backoff: 1000});
         const landonet = lando.engine.getNetwork(lando.config.networkBridge);
-        await landonet.inspect();
-        return lando.versions.networking > 1;
+        return isCurrent(await landonet.inspect(), lando.versions);
       } catch (error) {
         debug('looks like there isnt a landonet yet %o %o', error?.message, error?.stack);
         return false;
@@ -61,8 +69,9 @@ module.exports = async (lando, options) => {
       await daemon.up({max: 5, backoff: 1000});
 
       // if we are v1 then disconnect and remove for upgrade
-      if (lando.versions.networking === 1) {
-        const landonet = lando.engine.getNetwork(lando.config.networkBridge);
+      const landonet = lando.engine.getNetwork(lando.config.networkBridge);
+      const outdated = await landonet.inspect().then(data => !isCurrent(data, lando.versions), () => false);
+      if (outdated) {
         await landonet.inspect()
           .then(data => _.keys(data.Containers))
           .each(id => landonet.disconnect({Container: id, Force: true}))

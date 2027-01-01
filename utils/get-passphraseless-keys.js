@@ -12,10 +12,11 @@ const getAllFiles = (dir, files = []) => {
 
   names.forEach(file => {
     const filePath = path.join(dir, file);
-    const stats = fs.statSync(filePath);
+    // a dangling symlink, eg a stale agent socket link, has nothing to stat
+    const stats = fs.statSync(filePath, {throwIfNoEntry: false});
 
-    if (stats.isDirectory()) getAllFiles(filePath, files);
-    else files.push(filePath);
+    if (stats?.isDirectory()) getAllFiles(filePath, files);
+    else if (stats) files.push(filePath);
   });
 
   return files;
@@ -42,6 +43,8 @@ module.exports = (paths = []) => {
     .filter(path => exists(path))
     .map(path => fs.statSync(path).isDirectory() ? getAllFiles(path) : path)
     .flat(Number.POSITIVE_INFINITY)
+    // ~/.ssh can hold sockets like the agent of openssh 10.1+, reading those fails with ENXIO
+    .filter(file => fs.statSync(file).isFile())
     .map(file => ({file, contents: read(file)}))
     .filter(file => PRIVATE_KEY_REGEX.test(file.contents))
     .filter(file => !hasPassphrase(file.contents))

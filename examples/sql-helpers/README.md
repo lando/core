@@ -88,22 +88,26 @@ grep "lando_original" postgres16_dump.sql
 # Should be able to replace data with testdata2 in mariadb
 cd sqlhelpers
 lando ssh -s mariadb -c "/helpers/sql-import.sh testdata2.sql"
-lando ssh -s mariadb -c "mysql -utest -ptest lando_test -e 'select * from lando_test'" | grep -v "lando_original" | grep "lando_updated"
+lando ssh -s mariadb -c "mysql -utest -ptest lando_test -e 'select * from lando_test'" | grep "lando_updated"
+if lando ssh -s mariadb -c "mysql -utest -ptest lando_test -e 'select * from lando_test'" | grep "lando_original"; then exit 1; fi
 
 # Should be able to replace data with testdata2 in mysql57
 cd sqlhelpers
 lando ssh -s mysql57 -c "/helpers/sql-import.sh testdata2.sql"
-lando ssh -s mysql57 -c "mysql -utest -ptest lando_test -e 'select * from lando_test'" | grep -v "lando_original" | grep "lando_updated"
+lando ssh -s mysql57 -c "mysql -utest -ptest lando_test -e 'select * from lando_test'" | grep "lando_updated"
+if lando ssh -s mysql57 -c "mysql -utest -ptest lando_test -e 'select * from lando_test'" | grep "lando_original"; then exit 1; fi
 
 # Should be able to replace data with testdata2 in mysql80
 cd sqlhelpers
 lando ssh -s mysql80 -c "/helpers/sql-import.sh testdata2.sql"
-lando ssh -s mysql80 -c "mysql -utest -ptest lando_test -e 'select * from lando_test'" | grep -v "lando_original" | grep "lando_updated"
+lando ssh -s mysql80 -c "mysql -utest -ptest lando_test -e 'select * from lando_test'" | grep "lando_updated"
+if lando ssh -s mysql80 -c "mysql -utest -ptest lando_test -e 'select * from lando_test'" | grep "lando_original"; then exit 1; fi
 
 # Should be able to replace data with testdata2 in postgres16
 cd sqlhelpers
 lando ssh -s postgres16 -c "/helpers/sql-import.sh testdata2.sql"
-lando ssh -s postgres16 -c "psql -U postgres -d lando_test -c 'select * from lando_test'" | grep -v "lando_original" | grep "lando_updated"
+lando ssh -s postgres16 -c "psql -U postgres -d lando_test -c 'select * from lando_test'" | grep "lando_updated"
+if lando ssh -s postgres16 -c "psql -U postgres -d lando_test -c 'select * from lando_test'" | grep "lando_original"; then exit 1; fi
 ```
 
 ## Destroy tests

@@ -9,9 +9,9 @@ jobs:
     strategy:
       matrix:
         os:
-          - ubuntu-24.04
+          - ubuntu-26.04
         node-version:
-          - "20"
+          - "24"
     steps:
       # Install deps and cache
       - name: Checkout code

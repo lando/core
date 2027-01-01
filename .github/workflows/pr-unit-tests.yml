@@ -10,11 +10,11 @@ jobs:
       fail-fast: false
       matrix:
         os:
-          - macos-15
-          - ubuntu-24.04
-          - windows-2022
+          - macos-26
+          - ubuntu-26.04
+          - windows-2025
         node-version:
-          - "20"
+          - "24"
     steps:
       # Install deps and cache
       - name: Checkout code

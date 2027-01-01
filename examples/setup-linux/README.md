@@ -15,7 +15,7 @@ lando plugin-add "@lando/core@file:../.."
 # Should be able to uninstall docker engine succesfully
 sudo apt-get remove docker-ce docker-ce-cli containerd.io
 sudo apt-get autoremove -y
-dpkg -l | grep docker-desktop || echo $? | grep 1
+if dpkg -l | grep -E "^ii +docker-ce "; then exit 1; fi
 
 # Should be able to run lando setup
 lando setup -y --skip-common-plugins
@@ -23,9 +23,10 @@ lando setup -y --skip-common-plugins
 # Should have installed Docker Engine
 docker version
 docker info
+docker version --format '{{.Server.Version}}' | grep -Fx "$(lando config --path setup.buildEngine --format json | tr -d '"')"
 
 # Should have installed Docker Compose
-find ~/.lando/bin -type f -name 'docker-compose-v2*' -exec {} version \;
+"$HOME/.lando/bin/docker-compose-v$(lando config --path orchestratorVersion --format json | tr -d '"')" version | grep "v$(lando config --path orchestratorVersion --format json | tr -d '"')"
 
 # Should have created the Lando Development CA
 stat ~/.lando/certs/LandoCA.crt

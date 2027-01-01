@@ -36,7 +36,7 @@ module.exports = lando => {
       if (options.filter) {
         for (const filter of options.filter) {
           options.data = _.filter(options.data, item => {
-            return String(_.get(item, filter.split('=')[0])) == filter.split('=')[1];
+            return String(_.get(item, filter.split('=')[0])) == filter.split('=').slice(1).join('=');
           });
         }
         delete options.filter;

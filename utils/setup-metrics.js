@@ -17,7 +17,8 @@ const getMetricsContext = () => {
 
 module.exports = (log, config) => {
   const Metrics = require('./../lib/metrics');
-  const command = _.get(config, 'command._', 'unknown');
+  // only the name, the args can contain secrets
+  const command = _.get(config, 'command._[0]', 'unknown');
 
   // group by endpoints and resolve multiples
   const endpoints = _(_.groupBy(config.stats, 'url'))

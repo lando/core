@@ -60,7 +60,7 @@ lando exec web2 -u root -- env | grep LANDO=ON
 lando exec web4 -u root -- env | grep LANDO_ENVIRONMENT=loaded
 
 # Should honor --debug on v4
-lando exec web4 -- env | grep "LANDO_DEBUG=--debug" || echo $? || echo 1
+if lando exec web4 -- env | grep "LANDO_DEBUG=--debug"; then exit 1; fi
 lando exec web4 --debug -- env | grep LANDO_DEBUG=--debug
 
 # Should be able to background commands with line ending ampersands
@@ -90,7 +90,7 @@ lando exec web4 -- echo "\$MESSAGE" | grep hellothere
 lando exec web4 -- "mkdir -p /usr/share/nginx/html/test && echo hellothere > /usr/share/nginx/html/test/msg1 && cat /usr/share/nginx/html/test/msg1" | grep hellothere
 lando exec web4 -- "mkdir -p /usr/share/nginx/html/test && echo -n hello >> /usr/share/nginx/html/test/msg2 && echo there >> /usr/share/nginx/html/test/msg2 && cat /usr/share/nginx/html/test/msg2" | grep hellothere
 lando exec web4 -- "cat < /usr/share/nginx/html/test/msg2" | grep hellothere
-lando exec web4 -- "echo hellothere &> /dev/null" | grep hellothere || echo $? || echo 1
+if lando exec web4 -- "echo hellothere > /dev/null 2>&1" | grep hellothere; then exit 1; fi
 
 # Should inherit users terminal cols and rows
 lando exec web -- "tput cols | grep $(tput cols)"

@@ -48,6 +48,66 @@ describe('get-tasks', () => {
     fs.rmSync(tmpdir, {force: true, recursive: true});
   });
 
+  it('should bootstrap the full app only for tooling that needs the _init service', () => {
+    const composeCache = path.join(tmpdir, 'compose.cache');
+    fs.writeFileSync(composeCache, '{}');
+    const config = {
+      composeCache,
+      tooling: {
+        fast: {service: 'appserver', cmd: 'true'},
+        init: {service: '_init', cmd: 'true'},
+        evented: {service: 'appserver', cmd: 'true'},
+        composer: {service: 'appserver', cmd: 'composer'},
+      },
+      events: {'post-evented': [{_init: 'true'}], 'post-composer': [{lando: 'init --quiet'}]},
+    };
+
+    findTask(getTasks(config, {_: ['fast']}), 'fast').level.should.equal('engine');
+    findTask(getTasks(config, {_: ['init']}), 'init').level.should.equal('app');
+    findTask(getTasks(config, {_: ['evented']}), 'evented').level.should.equal('app');
+    findTask(getTasks(config, {_: ['composer']}), 'composer').level.should.equal('app');
+  });
+
+  it('should run warm path events on the primary service', async () => {
+    const composeCache = path.join(tmpdir, 'compose.cache');
+    fs.writeFileSync(composeCache, JSON.stringify({primary: 'web'}));
+    const config = {composeCache, tooling: {fast: {service: 'web', cmd: 'true'}}};
+    const log = {debug() {}, silly() {}, verbose() {}};
+    let app;
+    const lando = {
+      cache: {get: () => ({})},
+      config: {},
+      log,
+      events: {emit: (name, data) => {
+        app = data;
+        return Promise.reject(new Error('stop before running'));
+      }},
+    };
+
+    await findTask(getTasks(config, {_: ['fast']}), 'fast').run({_: ['fast']}, lando).catch(() => {});
+    expect(app._defaultService).to.equal('web');
+  });
+
+  it('should not boot the engine for _init tooling with a dot in its name', async () => {
+    const config = {tooling: {'db.reset': {service: '_init', cmd: 'true'}}};
+    let opts;
+    const app = {config, init: async options => {
+      opts = options;
+      throw new Error('stop after init');
+    }};
+    const lando = {getApp: () => app, events: {emit: async () => {}}};
+
+    await findTask(getTasks(config, {_: ['db.reset']}), 'db.reset').run({_: ['db.reset'], _app: {root: tmpdir}}, lando)
+      .catch(() => {});
+    expect(opts).to.deep.equal({noEngine: true});
+  });
+
+  it('should offer the services of the app to exec while there is no compose cache', () => {
+    fs.writeFileSync(process.landoTaskCacheFile, JSON.stringify([{command: 'exec', positionals: {service: {choices: []}}}]));
+    const exec = findTask(getTasks({name: 'test', allServices: ['web', 'web2']}, {_: []}), 'exec');
+    expect(exec.positionals.service.choices).to.deep.equal(['web', 'web2']);
+  });
+
   it('should let landofile tooling win over route commands on the warm path', () => {
     const app2 = path.join(tmpdir, 'app2');
     const recipeCache = writeRecipe({

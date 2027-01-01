@@ -42,47 +42,49 @@ lando stuff | grep "I WORKED"
 lando stuff2 | grep "I WORKED"
 
 # Should be able to add a public plugin via a registry string.
-lando config | grep -qv "plugins/@lando/php"
+if lando config | grep "plugins/@lando/php"; then exit 1; fi
 lando plugin-add "@lando/php"
 lando config | grep -q "plugins/@lando/php"
 lando plugin-remove "@lando/php"
-lando config | grep -qv "plugins/@lando/php"
+if lando config | grep "plugins/@lando/php"; then exit 1; fi
 
 # Should be able to add a plugin from local directory.
 wget https://github.com/lando/php/archive/refs/heads/main.tar.gz && tar -xf main.tar.gz
 lando plugin-add "./php-main"
 lando config | grep -q "plugins/@lando/php"
 lando plugin-remove "@lando/php"
-lando config | grep -qv "plugins/@lando/php"
+if lando config | grep "plugins/@lando/php"; then exit 1; fi
 
 # Should be able to add a plugin from a remote tarball.
-lando config | grep -qv "plugins/@lando/php"
+if lando config | grep "plugins/@lando/php"; then exit 1; fi
 lando plugin-add "https://github.com/lando/php/archive/refs/heads/main.tar.gz"
 lando config | grep -q "plugins/@lando/php"
 lando plugin-remove "@lando/php"
-lando config | grep -qv "plugins/@lando/php"
+if lando config | grep "plugins/@lando/php"; then exit 1; fi
 
 # Should be able to add a plugin from a git string `lando/plugin#branch`
 lando plugin-add "lando/php#main"
 lando config | grep -q "plugins/@lando/php"
 lando plugin-remove "@lando/php"
-lando config | grep -qv "plugins/@lando/php"
+if lando config | grep "plugins/@lando/php"; then exit 1; fi
 
 # Should be able to add a plugin from a git repo URL.
 lando plugin-add "https://github.com/lando/php.git"
 lando config | grep -q "plugins/@lando/php"
 lando plugin-remove "@lando/php"
-lando config | grep -qv "plugins/@lando/php"
+if lando config | grep "plugins/@lando/php"; then exit 1; fi
+
+# Should not be able to add a private plugin without a login
+if lando plugin-add "@lando/lando-plugin-test"; then exit 1; fi
 
 # Should execute `lando plugin-login` against an isolated registry
 lando plugin-login --registry "http://localhost:4873" --password "lando-test" --username "lando" --scope "lando::registry=http://localhost:4873"
 
 # Should be able to add and remove a private plugin via a registry string.
-lando config | grep -qv "plugins/@lando/lando-plugin-test"
 lando plugin-add "@lando/lando-plugin-test"
-lando config | grep -q "plugins/@lando/lando-plugin-test"
+lando config | grep "plugins/@lando/lando-plugin-test"
 lando plugin-remove "@lando/lando-plugin-test"
-lando config | grep -qv "plugins/@lando/lando-plugin-test"
+if lando config | grep "plugins/@lando/lando-plugin-test"; then exit 1; fi
 ```
 
 # Destroy tests

@@ -6,6 +6,8 @@ const posixCmd = user => (['groups', [user]]);
 const win32Cmd = user => ([
   'powershell.exe',
   [
+    '-NoProfile',
+    '-NonInteractive',
     '-Command',
     `Get-LocalGroup | Where-Object { ($_ | Get-LocalGroupMember | Where-Object { $_.Name -like "*\\${user}" }).Count -gt 0 } | Select-Object -Property Name`, // eslint-disable-line max-len
   ],

@@ -7,6 +7,7 @@ const merge = require('lodash/merge');
 const {color} = require('listr2');
 
 const {spawn} = require('child_process');
+const {StringDecoder} = require('string_decoder');
 
 // get the bosmang
 const defaults = {
@@ -20,6 +21,9 @@ module.exports = (command, args = [], options = {}, stdout = '', stderr = '') =>
   // merge our options over the defaults
   options = merge({}, defaults, options);
   const {debug} = options;
+
+  // a character can be split over two chunks
+  const decoders = {stdout: new StringDecoder('utf8'), stderr: new StringDecoder('utf8')};
 
   // birth
   const child = spawn(command, args, options);
@@ -35,12 +39,12 @@ module.exports = (command, args = [], options = {}, stdout = '', stderr = '') =>
 
       child.stdout.on('data', data => {
         debug('stdout %s', color.dim(data.toString().trim()));
-        stdout += data;
+        stdout += decoders.stdout.write(data);
       });
 
       child.stderr.on('data', data => {
         debug('stderr %s', color.dim(data.toString().trim()));
-        stderr += data;
+        stderr += decoders.stderr.write(data);
       });
 
       child.on('close', code => {

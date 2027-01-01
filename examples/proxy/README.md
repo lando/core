@@ -23,7 +23,7 @@ Run the following commands to verify things work as expected
 docker ps | grep landoproxyhyperion5000gandalfedition
 
 # Should run the correct version of traefik
-docker exec landoproxyhyperion5000gandalfedition_proxy_1 traefik version | grep Version | grep "2.11.31"
+docker exec landoproxyhyperion5000gandalfedition_proxy_1 traefik version | grep Version | grep "2.11.67"
 
 # Should return 404 when no route is found
 curl -s -o /dev/null -I -w "%{http_code}" idonotexist.lndo.site | grep 404
@@ -38,13 +38,13 @@ curl -s -o /dev/null -I -w "%{http_code}" http://lando4.lndo.site | grep 200
 
 # Should only work over http unless service has certs to use
 docker inspect --format='{{ index .Config.Labels "dev.lando.proxy.protocols" }}' landoproxy_web_1 | grep -w http
-docker inspect --format='{{ index .Config.Labels "dev.lando.proxy.has-certs" }}' landoproxy_web_1 | grep -w "true" || echo $? | grep 1
+if docker inspect --format='{{ index .Config.Labels "dev.lando.proxy.has-certs" }}' landoproxy_web_1 | grep -w "true"; then exit 1; fi
 docker inspect --format='{{ index .Config.Labels "dev.lando.proxy.protocols" }}' landoproxy_web3_1 | grep -w "http,https"
 docker inspect --format='{{ index .Config.Labels "dev.lando.proxy.has-certs" }}' landoproxy_web3_1 | grep -w "true"
 docker inspect --format='{{ index .Config.Labels "dev.lando.proxy.protocols" }}' landoproxy_l337_1 | grep -w http
-docker inspect --format='{{ index .Config.Labels "dev.lando.proxy.has-certs" }}' landoproxy_l337_1 | grep -w "true" || echo $? | grep 1
+if docker inspect --format='{{ index .Config.Labels "dev.lando.proxy.has-certs" }}' landoproxy_l337_1 | grep -w "true"; then exit 1; fi
 docker inspect --format='{{ index .Config.Labels "dev.lando.proxy.protocols" }}' landoproxy_web5_1 | grep -w http
-docker inspect --format='{{ index .Config.Labels "dev.lando.proxy.has-certs" }}' landoproxy_web5_1 | grep -w "true" || echo $? | grep 1
+if docker inspect --format='{{ index .Config.Labels "dev.lando.proxy.has-certs" }}' landoproxy_web5_1 | grep -w "true"; then exit 1; fi
 docker inspect --format='{{ index .Config.Labels "dev.lando.proxy.protocols" }}' landoproxy_web4_1 | grep -w "http,https"
 docker inspect --format='{{ index .Config.Labels "dev.lando.proxy.has-certs" }}' landoproxy_web4_1 | grep -w "true"
 
@@ -71,6 +71,9 @@ curl -s -o /dev/null -I -w "%{http_code}" http://thiscouldbeanything-lando-proxy
 curl -s -o /dev/null -I -w "%{http_code}" http://wild.socouldthis.lando-proxy.lndo.site | grep 200
 curl -s -o /dev/null -I -w "%{http_code}" http://give.me.lots.lndo.site/more/subs | grep 200
 
+# Should handle wildcard entries over https
+curl -s -o /dev/null -Ik -w "%{http_code}" https://anything.more.web3.lndo.site | grep 200
+
 # Should handle object proxy format
 curl -s -o /dev/null -I -w "%{http_code}" http://web5.lndo.site | grep 200
 curl -s -o /dev/null -I -w "%{http_code}" http://object-format.lndo.site | grep 200
@@ -93,7 +96,7 @@ curl -k https://object-format.lndo.site | grep X-Lando-Test | grep on
 curl -k https://object-format.lndo.site | grep X-Lando-Test-Ssl | grep on
 
 # Should only load secure middleware for https
-curl http://object-format.lndo.site | grep X-Lando-Test-Ssl || echo $? | grep 1
+if curl http://object-format.lndo.site | grep X-Lando-Test-Ssl; then exit 1; fi
 curl -k https://object-format.lndo.site | grep X-Lando-Test-Ssl | grep on
 
 # Should generate a default certs config file and put it in the right place
@@ -112,11 +115,14 @@ lando exec web4 -- env | grep LANDO_SERVICE_KEY | grep /certs/cert.key
 lando exec php -- curl -sI http://lando-proxy.lndo.site | grep -i "X-Lando-Merge" | grep picard
 lando exec php -- curl -sI http://lando-proxy.lndo.site | grep -i "X-Lando-Merge-Xo" | grep riker
 
+# Should route without warnings or errors of traefik
+if docker logs landoproxyhyperion5000gandalfedition_proxy_1 2>&1 | grep -E "level=(warn|error|fatal)"; then exit 1; fi
+
 # Should remove proxy entries when removed from the landofile and rebuild
 cp -rf .lando.yml .lando.old.yml
 cp -rf .lando.stripped.yml .lando.yml
-lando rebuild -y | grep sub.lando-proxy.lndo.site || echo $? | grep 1
-docker inspect --format='{{ index .Config.Labels "traefik.http.routers.b6735d503ac33b70087610e0c8b0074439bbb51e.rule" }}' landoproxy_web_1  | grep sub.lando-proxy.lndo.site || echo $? | grep 1
+if lando rebuild -y | grep sub.lando-proxy.lndo.site; then exit 1; fi
+if docker inspect --format='{{ json .Config.Labels }}' landoproxy_web_1 | grep sub.lando-proxy.lndo.site; then exit 1; fi
 cp -rf .lando.old.yml .lando.yml
 
 # Should alias proxy addresses to the proxy container

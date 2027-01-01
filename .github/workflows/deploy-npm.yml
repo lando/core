@@ -4,7 +4,7 @@ on:
   workflow_call:
     inputs:
       node-version:
-        default: "20"
+        default: "24"
         description: The node version to use
         required: false
         type: string
@@ -18,7 +18,7 @@ on:
 
 jobs:
   deploy-npm:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     env:
       TERM: xterm
     steps:
@@ -31,7 +31,8 @@ jobs:
           registry-url: https://registry.npmjs.org
           cache: npm
       - name: Install dependencies
-        run: npm clean-install --prefer-offline --frozen-lockfile
+        # node-gyp builds of bundled deps like cpu-features leave hard links, which the npm registry rejects
+        run: npm clean-install --prefer-offline --frozen-lockfile --ignore-scripts
       - name: Lint code
         run: npm run lint
       - name: Run unit tests

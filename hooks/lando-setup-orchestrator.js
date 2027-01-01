@@ -7,7 +7,7 @@ const path = require('path');
 /*
  * Helper to get docker compose v2 download url
  */
-const getComposeDownloadUrl = (version = '2.40.3') => {
+const getComposeDownloadUrl = (version = '5.8.1') => {
   const mv = version.split('.')[0] > 1 ? '2' : '1';
   const arch = process.arch === 'arm64' ? 'aarch64' : 'x86_64';
   const toggle = `${process.platform}-${mv}`;
@@ -31,7 +31,7 @@ const getComposeDownloadUrl = (version = '2.40.3') => {
 /*
  * Helper to get docker compose v2 download destination
  */
-const getComposeDownloadDest = (base, version = '2.40.3') => {
+const getComposeDownloadDest = (base, version = '5.8.1') => {
   switch (process.platform) {
     case 'linux':
     case 'darwin':
@@ -52,6 +52,9 @@ module.exports = async (lando, options) => {
   // if orchestrator engine is set to false allow it to be skipped
   // @NOTE: this is mostly for internal stuff
   if (orchestrator === false) return;
+
+  // a custom orchestratorBin has no version, there is nothing to download then
+  if (!orchestrator && orchestratorBin) return;
 
   const dest = getComposeDownloadDest(path.join(userConfRoot, 'bin'), orchestrator);
   const url = getComposeDownloadUrl(orchestrator);

@@ -34,7 +34,7 @@ lando config --lando | grep "lando config --format table --path env"
 lando config --path mode | grep cli
 lando config -p mode | grep cli
 lando config --field mode | grep cli
-lando config --field mode | grep recipes || echo $? | grep 1
+if lando config --field mode | grep recipes; then exit 1; fi
 
 # Should output in json format
 lando config --format json | grep "^{\""

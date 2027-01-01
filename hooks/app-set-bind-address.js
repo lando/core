@@ -2,20 +2,31 @@
 
 const _ = require('lodash');
 
+/**
+ * Counts the parts of address:host:container without the colons of ${PORT:-80} and [::1].
+ *
+ * @param {string} bind The port in the short syntax
+ * @return {number} The number of parts
+ */
+const countPieces = bind => bind
+  .replace(/\$\{\w+:?-([^{}]*)\}/g, '$1')
+  .replace(/\$\{[^{}]*\}|\[[^\]]*\]/g, 'x')
+  .split(':').length;
+
 // Helper to bind exposed ports to the correct address
 const normalizeBind = (bind, address = '127.0.0.1') => {
+  // docker compose config turns every port into an object
+  if (_.isPlainObject(bind)) return bind.host_ip ? bind : {...bind, host_ip: address};
+  if (_.isNumber(bind)) bind = String(bind);
   // If bind is not a string, return right away
   if (!_.isString(bind)) return bind;
 
   // Otherwise attempt to do stuff
-  const pieces = _.toString(bind).split(':');
+  const pieces = countPieces(bind);
   // If we have three pieces then honor the users choice
-  if (_.size(pieces) === 3) return bind;
-  // Unshift the address to the front and return
-  else if (_.size(pieces) === 2) {
-    pieces.unshift(address);
-    return pieces.join(':');
-  }
+  if (pieces === 3) return bind;
+  // Add the address to the front and return
+  else if (pieces === 2) return `${address}:${bind}`;
   // Otherwise we can just return the address prefixed to the bind
   return `${address}::${bind}`;
 };

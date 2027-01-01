@@ -29,7 +29,7 @@ module.exports = (lando, app) => ({
       alias: ['u'],
     },
   },
-  run: ({command = bashme, service = 'appserver', user = null, _app = {}} = {}) => {
+  run: ({command = bashme, service = 'appserver', user = null, deps, autoRemove, _app = {}} = {}) => {
     // Try to get our app
     const app = lando.getApp(_app.root, false);
 
@@ -39,7 +39,9 @@ module.exports = (lando, app) => ({
         // get the service api if possible
         const api = _.get(_.find(app.info, {service}), 'api', 3);
         // set additional opt defaults if possible
-        const opts = [undefined, api === 4 ? undefined : '/app'];
+        const opts = [undefined, api === 4 ? undefined : require('../utils/get-app-mount')(service, app.info)];
+        opts[2] = !deps;
+        opts[3] = autoRemove;
         // mix any v4 service info on top of app.config.services
         const services = _(_.get(app, 'config.services', {}))
           .map((service, id) => _.merge({}, {id}, service))
@@ -59,7 +61,7 @@ module.exports = (lando, app) => ({
 
         // continue
         if (_.isNull(user)) user = require('../utils/get-user')(service, app.info);
-        return lando.engine.run(require('../utils/build-tooling-runner')(
+        const runner = require('../utils/build-tooling-runner')(
           app,
           command,
           service,
@@ -69,8 +71,10 @@ module.exports = (lando, app) => ({
             LANDO_DEBUG: lando.debuggy ? '1' : '',
           },
           ...opts,
-        )).catch(error => {
+        );
+        return lando.engine.run(runner).catch(async error => {
           error.hide = true;
+          error.inService = await lando.engine.docker.isRunning(runner.id).catch(() => false);
           throw error;
         });
       });

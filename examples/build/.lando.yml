@@ -4,10 +4,10 @@ events:
     - cat /build_as_root_internal.txt | grep root
     - cat /var/www/build.txt | grep www-data
     - cat /var/www/build_internal.txt | grep www-data
-    - cat /run_as_root.txt || echo "$?" | grep 1
-    - cat /run_as_root_internal.txt || echo "$?" | grep 1
-    - cat /var/www/run.txt || echo "$?" | grep 1
-    - cat /var/www/run_internal.txt || echo "$?" | grep 1
+    - test ! -e /run_as_root.txt
+    - test ! -e /run_as_root_internal.txt
+    # /var/www is in the home volume and survives a rebuild
+    - rm -f /var/www/run.txt /var/www/run_internal.txt
     - vim --version
   post-start:
     - cat /run_as_root_internal.txt | grep root
