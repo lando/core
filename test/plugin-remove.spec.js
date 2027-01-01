@@ -127,4 +127,24 @@ describe('plugin-remove after Upsun migration', () => {
       expect(fs.existsSync(upsun)).to.equal(false);
     });
   }
+
+  it('removes the installed plugin instead of a checkout a config points at', async () => {
+    const installed = addPlugin('plugins/php', '@lando/php');
+    const checkout = addPlugin('checkout', '@lando/php');
+    const lando = createLando(undefined, [{type: 'local', name: '@lando/php', path: checkout}]);
+
+    await remove(lando, '@lando/php');
+
+    expect(fs.existsSync(installed)).to.equal(false);
+    expect(fs.existsSync(path.join(checkout, 'index.js'))).to.equal(true);
+  });
+
+  it('does not delete a checkout a config points at by its package name', async () => {
+    const checkout = addPlugin('checkout', '@lando/php');
+    const lando = createLando([], [{type: 'local', name: '@lando/php', path: checkout}]);
+
+    await expect(remove(lando, '@lando/php')).to.be.rejectedWith('There was a problem removing');
+
+    expect(fs.existsSync(path.join(checkout, 'index.js'))).to.equal(true);
+  });
 });

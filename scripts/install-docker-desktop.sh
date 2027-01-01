@@ -62,6 +62,8 @@ debug "USER: $USER"
 if [ "${ACCEPT_LICENSE}" == 1 ]; then OPTS="$OPTS --accept-license"; fi
 
 # run
+# the image of a failed install would still be mounted there and the new one would end up somewhere else
+if [ -d /Volumes/Docker ]; then hdiutil detach /Volumes/Docker; fi
 hdiutil attach "$INSTALLER"
+trap 'hdiutil detach /Volumes/Docker' EXIT
 /Volumes/Docker/Docker.app/Contents/MacOS/install --user="$USER" $OPTS
-hdiutil detach /Volumes/Docker

@@ -13,7 +13,10 @@ module.exports = async lando => {
   // Set some non dependent things
   const separator = lando.config.orchestratorSeparator;
   lando.config.proxyContainer = `${lando.config.proxyName}${separator}proxy${separator}1`;
-  lando.config.proxyCurrentPorts = {http: lando.config.proxyHttpPort, https: lando.config.proxyHttpsPort};
+  lando.config.proxyCurrentPorts = {
+    http: _.toString(lando.config.proxyHttpPort),
+    https: _.toString(lando.config.proxyHttpsPort),
+  };
   lando.config.proxyDir = path.join(lando.config.userConfRoot, 'proxy');
   lando.config.proxyHttpPorts = _.flatten([lando.config.proxyHttpPort, lando.config.proxyHttpFallbacks]);
   lando.config.proxyHttpsPorts = _.flatten([lando.config.proxyHttpsPort, lando.config.proxyHttpsFallbacks]);

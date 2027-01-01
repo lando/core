@@ -54,15 +54,13 @@ module.exports = otask => {
         // wait until all tasks close, for good or ill
         try {
           await Promise.all(dependees.map(async dependee => new Promise(async (resolve, reject) => { // eslint-disable-line no-async-promise-executor
+            const settle = () => dependee.state === 'COMPLETED' ? resolve(dependee) : reject(dependee);
+            // CLOSED fires only once and a dependee can fail while we await the checks below
+            dependee.on('CLOSED', settle);
             // if they are already installed then just move on
             if (await dependee.task.hasRun()) resolve(dependee);
             else if (await dependee.task.isInstalled()) resolve(dependee);
-            else {
-              dependee.on('CLOSED', () => {
-                if (dependee.state === 'COMPLETED') resolve(dependee);
-                else reject(dependee);
-              });
-            }
+            else if (dependee.hasFinalized()) settle();
           })));
         } catch (dependee) {
           const id = dependee.task.id;

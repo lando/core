@@ -10,6 +10,9 @@ const dropNullItems = value => _.isArray(value) ? value.filter(item => !_.isNull
 /**
  * Normalize empty Landofile keys so a null has the same meaning as leaving the key out.
  *
+ * An empty service is the exception, it becomes an empty config: naming a service of a compose file is what
+ * hands it to Lando.
+ *
  * Only top-level keys, entries in services, proxy and events, and items in proxy and events
  * lists are normalized. Everything else, including tooling and nested compose config, is
  * left untouched.
@@ -24,7 +27,7 @@ module.exports = data => {
   const normalized = _.omitBy(data, _.isNull);
 
   if (_.isPlainObject(normalized.services)) {
-    normalized.services = _.omitBy(normalized.services, _.isNull);
+    normalized.services = _.mapValues(normalized.services, service => _.isNull(service) ? {} : service);
   }
 
   for (const key of ['proxy', 'events']) {

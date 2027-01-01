@@ -94,3 +94,28 @@ If you are unsure how to to get `$HOME`, you can discover it by watching either 
 ```bash
 lando ssh -s SERVICE -c "env | grep HOME"
 ```
+
+### Using ssh like on the host
+
+By default, Lando turns off host key checking inside your services and ignores your host `ssh` config. If you want `ssh` inside your services to behave like it does on your host, for example in CI where host keys should be verified, you can enable `nativeSsh` in your [global config](./global.md) or in a Landofile, which wins over the global config.
+
+```yaml
+nativeSsh: true
+```
+
+Like any global config, you can also set it with an environment variable, which is handy in CI:
+
+```bash
+export LANDO_NATIVE_SSH=true
+```
+
+Lando then keeps `StrictHostKeyChecking` on its `ssh` default and, when a service starts, copies your host `~/.ssh`, including your `config`, into the `~/.ssh` of the webroot user, e.g. `www-data`, and of `root`. Host aliases, `ProxyJump` and paths like `~/.ssh/id_rsa` in your `ssh` config work as they do on the host. Your `known_hosts` is linked instead of copied, so host keys you accept inside a service are also known on your host.
+
+A few things to keep in mind:
+
+* Changes to your host `~/.ssh` reach a service on its next start, e.g. with `lando restart`. Changes made inside a service are not written back to your host, except for `known_hosts`.
+* Files that already exist in the service's `~/.ssh`, for example from the image, are left alone.
+* Private keys, also those in subfolders of `~/.ssh`, follow the `keys` option above, so `keys: false` or a list of keys also limits what is copied. With `keys: false` and `homeMount: false`, your host `~/.ssh` is not available at all.
+* `UseKeychain`, which only exists on macOS, is ignored, and `ssh` uses the agent from `SSH_AUTH_SOCK` instead of an `IdentityAgent` from your host config.
+* Nothing is copied into a `~/.ssh` that is on a mount from your host, e.g. your app or a custom mount of the home, since the keys would end up on your host. Entries in your host `~/.ssh` that are links to files outside of it, e.g. from a dotfiles repo, are not available in the service and get skipped with a warning.
+* This applies to services with `api: 3` that have `bash`.
