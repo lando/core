@@ -1,5 +1,45 @@
 ## {{ UNRELEASED_VERSION }} - [{{ UNRELEASED_DATE }}]({{ UNRELEASED_LINK }})
 
+* Fixed `lando setup` hanging when a setup task fails before the tasks that depend on it have started
+* Fixed `lando setup` continuing after Docker or Docker Compose could not be installed
+* Fixed `lando setup` not using the chosen Docker Compose version and overwriting a custom `orchestratorBin`
+* Fixed `lando setup` failing when Docker Desktop is missing and its installation is skipped
+* Fixed the CA installation on WSL2 failing because it ran before the CA was created
+* Fixed a warning about a missing certificate when services with the Lando CA start
+* Fixed `!load` and `!import` paths not being resolved relative to the Landofile
+* Fixed `lando init` dropping `!load` and `!import` tags and overwriting a Landofile that cannot be parsed
+* Fixed `lando init` failing on remote URLs with special characters and on some tar archives
+* Added a `stripPrefix` option to proxy routes, set it to `false` to keep the path prefix when forwarding requests
+* Added the name of the process that holds the proxy port to the warning about fallback ports
+* Enabled the Traefik dashboard in the proxy by default
+* Improved `lando start` to warn instead of fail when no proxy port is free
+* Fixed the proxy being started twice and aliases getting lost when several apps start at the same time
+* Fixed wildcard proxy hosts taking precedence over exact ones
+* Fixed proxy URLs with a scheme, path or port being duplicated or shown incorrectly in `lando info`
+* Fixed proxy certificates and config of an app being left behind after it is destroyed
+* Fixed Traefik logging errors about missing certificates for Lando 4 services with `certs: false`
+* Improved the proxy to only log errors instead of debug messages
+* Added `xdebugIdeLocation` to choose what `host.lando.internal` points to on WSL2
+* Added a warning on `lando start` when an IDE on Windows cannot be reached from the containers
+* Fixed `host.lando.internal` not reaching Windows when Docker Engine runs inside WSL2, also after network changes
+* Fixed WSL and `docker-users` membership not being detected on non-English Windows
+* Fixed elevated commands on Windows splitting arguments that contain spaces
+* Added `nativeSsh` to use the host SSH config and host key checking inside `api: 3` services
+* Fixed `keys: []` loading all SSH keys instead of none
+* Added `env_passthrough` to pass host environment variables to all services by name
+* Added support for setting global CLI options with `lando_cli_` environment variables, for example `lando_cli_channel`
+* Added `LANDO_CLI_ENV_JSON` to pass additional environment variables to the commands Lando runs as JSON
+* Added `loadNpmrcForPluginAuth` to use the registry credentials from `~/.npmrc` for plugins
+* Fixed `lando plugin-login` not saving logins without a scope, tokens that contain `=` and registries with a path
+* Fixed plugins, downloads and Lando updates replacing a working version with an incomplete one
+* Fixed `lando plugin-remove` deleting a local checkout that is only referenced in the config
+* Fixed downloads not verifying TLS certificates
+* Added support for `DOCKER_HOST`, `DOCKER_CONTEXT` and the current Docker context
+* Improved the Docker lookup to use the `docker` binary from the `PATH`
+* Fixed failed image builds and pulls being reported as successful
+* Fixed containers that were only started for a command being left behind when it fails
+* Fixed line ending normalization damaging binary files in build contexts on Windows
+
 ## v3.27.0 - [December 19, 2026](https://github.com/lando/core/releases/tag/v3.27.0)
 
 * Added the Upsun plugin to default setup and bundled installations [#514](https://github.com/lando/core/pull/514)

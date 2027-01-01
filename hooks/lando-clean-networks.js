@@ -3,7 +3,10 @@
 // Modules
 const _ = require('lodash');
 
-module.exports = async lando => lando.engine.getNetworks().then(networks => {
+module.exports = async lando => {
+  if (lando.cache.get('_.networks.checked')) return;
+  lando.cache.set('_.networks.checked', true);
+  return lando.engine.getNetworks().then(networks => {
   if (_.size(networks) >= lando.config.networkLimit) {
     // Warn user about this action
     lando.log.warn('Lando has detected you are at Docker\'s network limit!');
@@ -33,7 +36,9 @@ module.exports = async lando => lando.engine.getNetworks().then(networks => {
     // and remove it
     .each(net => {
       lando.log.warn('Removing old network %s', net.id);
-      net.remove();
+      // another lando process may have removed it already
+      return net.remove().catch(error => lando.log.debug('could not remove network %s %s', net.id, error.message));
     });
   }
 });
+};
