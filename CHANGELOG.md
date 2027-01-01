@@ -1,5 +1,9 @@
 ## {{ UNRELEASED_VERSION }} - [{{ UNRELEASED_DATE }}]({{ UNRELEASED_LINK }})
 
+* Added `env_passthrough` to pass host environment variables to all services by name
+* Added support for setting global CLI options with `lando_cli_` environment variables, for example `lando_cli_channel`
+* Added `LANDO_CLI_ENV_JSON` to pass additional environment variables to the commands Lando runs as JSON
+
 ## v3.27.0 - [December 19, 2026](https://github.com/lando/core/releases/tag/v3.27.0)
 
 * Added the Upsun plugin to default setup and bundled installations [#514](https://github.com/lando/core/pull/514)
